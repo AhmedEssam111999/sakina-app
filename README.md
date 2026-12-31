@@ -45,7 +45,6 @@
 - [دليل المميزات الكامل (features-ar.txt)](features-ar.txt)
 - [طريقة التشغيل والأذونات (how-to-run-ar.txt)](how-to-run-ar.txt)
 - [نص بوست النشر (launch-post-ar.txt)](launch-post-ar.txt)
-- [خلفية سورة الأحزاب - الوضع النهاري (AlAhzab-56-Light.png)](AlAhzab-56-Light.png)
 
 نسألكم صالح الدعاء بالقبول والتوفيق، وجعله الله صدقة جارية نافعة للجميع 🌿.
 
