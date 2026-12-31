@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سكينة | تركيز وذكر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="styles.css" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="سكينة" />
+  <meta name="theme-color" content="#0c1210" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
+</head>
+<body>
+  <!-- Splash / Loading Screen -->
+  <div class="splash-screen" id="splash-screen" aria-hidden="true">
+    <div class="splash-card">
+      <div class="splash-logo">
+        <svg width="76" height="76" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="28.5" fill="#11241c" stroke="#d4af37" stroke-width="1.8"/>
+          <path d="M29.5 16.5A16.5 16.5 0 1 0 45.5 41.8A13.5 13.5 0 1 1 29.5 16.5Z" fill="#5cc492"/>
+          <path d="M39.5 18.5L41.6 24.9L48 27L41.6 29.1L39.5 35.5L37.4 29.1L31 27L37.4 24.9Z" fill="#dfc052"/>
+        </svg>
+      </div>
+      <h2 class="splash-title">سكينة</h2>
+      <p class="splash-tagline">تركيز هادئ وبركة في الوقت</p>
+      <div class="splash-loader-track">
+        <div class="splash-loader-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Minimalist Navigation -->
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" fill="#11241c" stroke="#d4af37" stroke-width="2.2"/>
+            <path d="M29.5 16.5A16.5 16.5 0 1 0 45.5 41.8A13.5 13.5 0 1 1 29.5 16.5Z" fill="#5cc492"/>
+            <path d="M39.5 18.5L41.6 24.9L48 27L41.6 29.1L39.5 35.5L37.4 29.1L31 27L37.4 24.9Z" fill="#dfc052"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>سكينة</h1>
+          <span class="brand-sub">تركيز هادئ وبركة في الوقت</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="التنقل الرئيسي">
+        <button class="nav-tab active" data-page="study" id="tab-study" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>جلسة التركيز</span>
+        </button>
+        <button class="nav-tab" data-page="worship" id="tab-worship" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span>الصلاة والأذكار</span>
+        </button>
+        <button class="nav-tab" data-page="quran" id="tab-quran" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>القرآن الكريم</span>
+          <span class="kahf-dot hidden" id="kahf-tab-dot" title="تنبيه سورة الكهف"></span>
+        </button>
+        <button class="nav-tab" data-page="stats" id="tab-stats" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
+          <span>الإحصائيات</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="daily-summary" title="إنجازك اليوم">
+          <span class="summary-chip" id="stat-next-prayer" title="الوقت المتبقي للصلاة القادمة">
+            <span id="summary-next-prayer-name">الصلاة</span> <strong id="summary-next-prayer-time">--:--</strong>
+          </span>
+          <span class="summary-chip" id="stat-sessions" title="جلسات المذاكرة المكتملة اليوم">
+            <strong id="summary-sessions-count">0</strong> جلسة
+          </span>
+          <span class="summary-chip" id="stat-prayers" title="الصلوات المسجلة اليوم">
+            <strong id="summary-prayers-count">0</strong>/5 صلاة
+          </span>
+        </div>
+        <button class="icon-btn hidden" id="btn-always-top" type="button" title="تثبيت النافذة فوق التطبيقات الأخرى">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-deep-focus" type="button" title="تكبير ملء الشاشة (F11 / Esc)">
+          <svg id="icon-expand" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <svg id="icon-compress" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-theme" type="button" title="تبديل المظهر (ليلي / نهاري)">
+          <svg id="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="icon-moon" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Calm Ramadan & Eid Garland (auto-shown in Ramadan & Eids) -->
+    <div class="ramadan-garland hidden" id="ramadan-garland" aria-hidden="true">
+      <svg class="ramadan-lantern" width="16" height="22" viewBox="0 0 24 32" fill="none"><path d="M12 0V4M8 4H16L18 9L15 24H9L6 9L8 4ZM9 24H15L13 28H11L9 24Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="14" r="2.2" fill="currentColor"/></svg>
+      <span class="ramadan-line"></span>
+      <span class="ramadan-badge-pill" id="season-badge-pill">🌙 رمضان كريم • تقبّل الله طاعاتكم</span>
+      <span class="ramadan-line"></span>
+      <svg class="ramadan-lantern" width="16" height="22" viewBox="0 0 24 32" fill="none"><path d="M12 0V4M8 4H16L18 9L15 24H9L6 9L8 4ZM9 24H15L13 28H11L9 24Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="14" r="2.2" fill="currentColor"/></svg>
+    </div>
+
+    <!-- Compact Summary Strip (Mobile & Tablet Portrait) -->
+    <div class="mobile-summary-bar" id="mobile-summary-bar" aria-label="ملخص اليوم">
+      <span class="summary-chip">
+        <span id="mob-next-prayer-name">الصلاة</span> <strong id="mob-next-prayer-time">--:--</strong>
+      </span>
+      <span class="summary-chip"><strong id="mob-sessions-count">0</strong> جلسة</span>
+      <span class="summary-chip"><strong id="mob-prayers-count">0</strong>/5 صلاة</span>
+    </div>
+
+    <!-- Exit Deep Focus Floating Pill -->
+    <button class="exit-focus-btn hidden" id="btn-exit-focus" type="button">
+      إظهار القائمة والمهام
+    </button>
+
+    <!-- Friday Night/Day Salawat Tasbeeh Task (Thursday Maghrib -> Friday Maghrib) -->
+    <div class="friday-salawat-bar hidden" id="friday-salawat-bar">
+      <div class="friday-salawat-info">
+        <span class="kahf-badge" id="friday-salawat-label">ليلة الجمعة</span>
+        <span class="friday-salawat-title">صلِّ على محمد ﷺ • «اللهم صلِّ وسلِّم على نبينا محمد»</span>
+      </div>
+      <div class="friday-salawat-actions">
+        <button class="btn-salawat-tap" id="btn-friday-salawat-tap" type="button">
+          <span>صلِّ عليه ﷺ</span>
+          <strong id="friday-salawat-count">٠ / ١٠٠</strong>
+        </button>
+        <button class="icon-btn small" id="btn-friday-salawat-dismiss" type="button" title="إخفاء مؤقتاً">×</button>
+      </div>
+    </div>
+
+    <!-- PAGE 1: STUDY & LOCK IN -->
+    <main class="page active" id="page-study">
+      <div class="mobile-subtabs" id="study-mobile-subtabs" role="tablist" aria-label="أقسام التركيز">
+        <button class="mobile-subtab active" data-subtab="timer" id="mob-sub-timer" type="button">المؤقت والتلاوة</button>
+        <button class="mobile-subtab" data-subtab="todos" id="mob-sub-todos" type="button">
+          المهام <span class="subtab-count" id="mob-todos-badge">0</span>
+        </button>
+      </div>
+      <div class="study-grid" data-mobile-sub="timer" id="study-grid">
+        <!-- Left/Main Column: Timer + Optional Quran -->
+        <section class="study-primary">
+          <!-- Timer Card -->
+          <div class="card timer-card">
+            <div class="timer-header">
+              <div class="mode-pills" role="tablist" aria-label="نوع الجلسة">
+                <button class="mode-pill active" data-mode="focus" id="mode-focus" type="button">مذاكرة</button>
+                <button class="mode-pill" data-mode="flow" id="mode-flow" type="button">استرسال</button>
+                <button class="mode-pill" data-mode="break" id="mode-break" type="button">راحة</button>
+              </div>
+              <div class="timer-header-btns">
+                <button class="ghost-btn hidden" id="btn-toggle-blocker" type="button" aria-expanded="false" aria-controls="blocker-panel">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <span id="label-blocker-btn">حظر التطبيقات</span>
+                </button>
+                <button class="ghost-btn" id="btn-toggle-settings" type="button" aria-expanded="false" aria-controls="timer-settings">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                  <span>تخصيص الوقت</span>
+                </button>
+                <button class="ghost-btn" id="btn-timer-fullscreen" type="button" title="تكبير المؤقت فقط لملء الشاشة">
+                  <svg id="timer-fs-expand" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  <svg id="timer-fs-compress" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  <span id="label-timer-fs">تكبير المؤقت</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Collapsible Timer Settings -->
+            <div class="timer-settings hidden" id="timer-settings">
+              <div class="presets-row">
+                <span class="settings-label">قوالب سريعة:</span>
+                <button class="preset-chip" data-focus="25" data-break="5" type="button">25 / 5</button>
+                <button class="preset-chip" data-focus="50" data-break="10" type="button">50 / 10</button>
+                <button class="preset-chip" data-focus="90" data-break="15" type="button">90 / 15</button>
+              </div>
+              <div class="custom-inputs-row three-cols">
+                <label class="field">
+                  <span>مدة المذاكرة (د)</span>
+                  <input type="number" id="input-focus-mins" min="1" max="180" value="25" />
+                </label>
+                <label class="field">
+                  <span>الراحة القصيرة (د)</span>
+                  <input type="number" id="input-break-mins" min="1" max="60" value="5" />
+                </label>
+                <label class="field">
+                  <span>راحة طويلة (كل 4)</span>
+                  <input type="number" id="input-long-break-mins" min="5" max="60" value="15" />
+                </label>
+              </div>
+              <div class="settings-toggles">
+                <label class="toggle-row">
+                  <input type="checkbox" id="toggle-alarm" checked />
+                  <span>تنبيه صوتي هادئ عند انتهاء الجلسة والراحة</span>
+                </label>
+                <button class="ghost-btn small" id="btn-test-alarm" type="button">تجربة المنبه</button>
+              </div>
+              <div class="settings-toggles">
+                <label class="toggle-row">
+                  <input type="checkbox" id="toggle-auto-next" />
+                  <span>بدء الراحة / الجلسة التالية تلقائياً</span>
+                </label>
+                <label class="field inline-field" title="أقل مدة قبل إنهاء وضع الاسترسال إذا كان القفل مفعلاً">
+                  <span>حد الاسترسال (د):</span>
+                  <input type="number" id="input-flow-min-mins" min="5" max="180" value="20" />
+                </label>
+              </div>
+              <div class="settings-toggles hidden" id="desktop-autostart-row">
+                <label class="toggle-row">
+                  <input type="checkbox" id="toggle-autostart" />
+                  <span>تشغيل تلقائي في الخلفية مع فتح الويندوز (للأذان)</span>
+                </label>
+              </div>
+              <div class="settings-toggles">
+                <span class="settings-label">نسخة احتياطية:</span>
+                <div class="backup-btns">
+                  <button class="ghost-btn small" id="btn-export-data" type="button">تصدير بياناتي</button>
+                  <button class="ghost-btn small" id="btn-import-data" type="button">استيراد</button>
+                  <input type="file" id="input-import-file" accept=".json" class="hidden" />
+                </div>
+              </div>
+              <p class="sadaqah-footer-note">«سكينة» مجاني بالكامل لوجه الله وبدون أي إعلانات أو تتبع — نسألكم صالح الدعاء.</p>
+              <div class="settings-toggles hidden" id="android-lock-setting-row">
+                <div class="android-lock-config">
+                  <label class="field" style="width:100%;">
+                    <span>وضع التركيز (للهاتف / التابلت)</span>
+                    <select id="select-android-lock-mode" class="android-mode-select">
+                      <option value="strict">قفل الجهاز كاملاً أثناء الجلسة (للهاتف)</option>
+                      <option value="selective">حظر المشتتات فقط (مثالي للتابلت والشغل)</option>
+                      <option value="none">مؤقت هادئ بدون حظر أو قفل</option>
+                    </select>
+                  </label>
+                  <div class="android-perm-actions">
+                    <button class="ghost-btn small hidden" id="btn-android-overlay-perm" type="button">تفعيل إذن الحماية</button>
+                    <button class="ghost-btn small hidden" id="btn-android-usage-perm" type="button">تفعيل إذن مراقبة التطبيقات</button>
+                  </div>
+                  <div class="android-selective-panel hidden" id="android-selective-panel">
+                    <span class="settings-label">اختر التطبيقات المشتتة لحظرهـا (تبقى المذكرات والـ PDF متاحة):</span>
+                    <div class="blocker-presets" id="android-app-presets"></div>
+                    <div class="blocker-actions-row">
+                      <button class="ghost-btn small" id="btn-android-scan-apps" type="button">اختيار من تطبيقات الجهاز</button>
+                      <span class="muted-text" id="android-blocked-count"></span>
+                    </div>
+                    <div class="blocker-running-list hidden" id="android-installed-apps-list"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Android Strict Lock Banner (no escape until timer finishes) -->
+            <div class="android-lock-pill hidden" id="android-lock-pill">
+              <span id="android-lock-pill-text">🔒 الهاتف مقفول للتركيز — لن يُفتح إلا بانتهاء وقت الجلسة</span>
+            </div>
+
+            <!-- Collapsible Desktop App Blocker Panel -->
+            <div class="timer-settings hidden" id="blocker-panel">
+              <div class="settings-toggles">
+                <label class="toggle-row">
+                  <input type="checkbox" id="toggle-blocker-enabled" checked />
+                  <span>تفعيل حظر التطبيقات المختارة أثناء جلسة المذاكرة</span>
+                </label>
+              </div>
+
+              <div class="blocker-presets" id="blocker-presets"></div>
+
+              <div class="blocker-actions-row">
+                <button class="ghost-btn small" id="btn-scan-apps" type="button">فحص التطبيقات المفتوحة الآن</button>
+                <button class="ghost-btn small" id="btn-pick-exe" type="button">اختيار تطبيق من الجهاز (.exe)</button>
+              </div>
+
+              <div class="blocker-running-list hidden" id="blocker-running-list"></div>
+
+              <form class="blocker-custom-form" id="blocker-custom-form">
+                <input type="text" id="input-custom-exe" placeholder="أو اكتب اسم الملف مثل: steam.exe" autocomplete="off" />
+                <button class="ghost-btn small" type="submit">إضافة</button>
+              </form>
+
+              <div class="blocker-selected-wrap">
+                <span class="settings-label">التطبيقات المحظورة وقت الجلسة:</span>
+                <div class="blocker-chips" id="blocker-selected-chips"></div>
+              </div>
+
+              <div class="blocker-sites-divider"></div>
+              <div class="blocker-selected-wrap">
+                <span class="settings-label">حظر مواقع مشتتة (يبقي المتصفح مفتوحاً للمحاضرات):</span>
+                <div class="blocker-presets" id="blocker-site-presets"></div>
+                <form class="blocker-custom-form" id="blocker-site-form">
+                  <input type="text" id="input-custom-site" placeholder="أضف موقعاً مثل: youtube.com" autocomplete="off" />
+                  <button class="ghost-btn small" type="submit">إضافة</button>
+                </form>
+                <div class="blocker-chips" id="blocker-site-chips"></div>
+              </div>
+            </div>
+
+            <!-- Active Blocker Status Banner -->
+            <div class="blocker-active-pill hidden" id="blocker-active-pill">
+              <span id="blocker-active-text">الحظر مفعل أثناء الجلسة</span>
+            </div>
+
+            <!-- Circular Timer Display -->
+            <div class="timer-ring-wrap">
+              <svg class="timer-ring" viewBox="0 0 240 240" aria-hidden="true">
+                <circle class="ring-track" cx="120" cy="120" r="106" />
+                <circle class="ring-progress" id="ring-progress" cx="120" cy="120" r="106" />
+              </svg>
+              <div class="timer-center">
+                <span class="timer-state-label" id="timer-state-label">جلسة مذاكرة</span>
+                <div class="timer-digits" id="timer-display">25:00</div>
+                <span class="timer-sub-hint" id="timer-sub-hint">استعن بالله وابدأ</span>
+                <div class="cycle-dots" id="cycle-dots" title="دورة البومودورو (4 جلسات ثم راحة طويلة)"></div>
+              </div>
+            </div>
+
+            <!-- Pinned Active Task -->
+            <div class="pinned-task-pill hidden" id="pinned-task-pill">
+              <button class="todo-check" id="btn-pinned-done" type="button" title="إتمام المهمة المثبتة">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+              <span class="pinned-task-label" id="pinned-task-text"></span>
+              <button class="todo-del" id="btn-unpin-task" type="button" title="إلغاء التثبيت">×</button>
+            </div>
+
+            <!-- Timer Controls -->
+            <div class="timer-controls">
+              <button class="btn-primary" id="btn-timer-start" type="button">
+                <svg id="icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                <svg id="icon-pause" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                <span id="label-start-btn">ابدأ الجلسة</span>
+              </button>
+              <button class="btn-secondary" id="btn-timer-reset" type="button" title="إعادة ضبط المؤقت">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </button>
+              <button class="btn-secondary" id="btn-timer-skip" type="button" title="الانتقال للوضع التالي">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              </button>
+            </div>
+            <div class="prayer-anchor-wrap">
+              <button class="prayer-anchor-chip hidden" id="btn-prayer-anchor" type="button" title="ضبط الجلسة لتنتهي قبل الصلاة القادمة بـ 5 دقائق"></button>
+            </div>
+          </div>
+
+          <!-- Optional Quran Audio Card -->
+          <div class="card quran-card">
+            <div class="quran-top">
+              <div class="quran-title-group">
+                <span class="quran-badge">اختياري</span>
+                <div>
+                  <h2>تلاوة هادئة</h2>
+                  <p class="muted-text" id="quran-status-text">متوقف — اختر القارئ والسورة</p>
+                </div>
+              </div>
+              <div class="quran-top-actions">
+                <button class="quran-play-btn" id="btn-quran-toggle" type="button" aria-label="تشغيل أو إيقاف القرآن">
+                  <svg id="quran-icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                  <svg id="quran-icon-pause" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                  <span id="quran-btn-label">تشغيل</span>
+                </button>
+                <button class="icon-btn small quran-expand-btn" id="btn-quran-expand" type="button" aria-expanded="false" title="خيارات القارئ والسورة">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="quran-collapsible" id="quran-collapsible">
+            <div class="quran-controls-grid">
+              <div class="reciter-picker" id="reciter-picker">
+                <button class="reciter-picker-btn" id="btn-reciter-picker" type="button" aria-expanded="false" aria-controls="reciter-dropdown">
+                  <span id="reciter-current-name">مشاري راشد العفاسي</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="reciter-dropdown hidden" id="reciter-dropdown">
+                  <input type="text" class="reciter-search-input" id="reciter-search-input" placeholder="ابحث عن القارئ..." autocomplete="off" />
+                  <div class="reciter-list" id="reciter-list"></div>
+                </div>
+              </div>
+
+              <div class="surah-select-wrap">
+                <select id="select-surah" aria-label="اختيار السورة"></select>
+              </div>
+            </div>
+
+            <div class="quran-bottom">
+              <div class="quran-quick-surahs" id="quick-surahs">
+                <button class="surah-chip" data-surah="1" type="button">الفاتحة</button>
+                <button class="surah-chip" data-surah="18" type="button">الكهف</button>
+                <button class="surah-chip" data-surah="36" type="button">يس</button>
+                <button class="surah-chip" data-surah="55" type="button">الرحمن</button>
+                <button class="surah-chip" data-surah="67" type="button">الملك</button>
+              </div>
+
+              <div class="quran-audio-opts">
+                <button class="ghost-btn small hidden" id="btn-download-surah" type="button" title="تحميل السورة الحالية للاستماع بدون إنترنت">
+                  حفظ بدون نت
+                </button>
+                <label class="mini-check" title="الانتقال للسورة التالية تلقائياً عند انتهاء السورة">
+                  <input type="checkbox" id="toggle-quran-auto-next" checked />
+                  <span>التالية</span>
+                </label>
+                <label class="mini-check" title="تكرار السورة الحالية">
+                  <input type="checkbox" id="toggle-quran-loop" />
+                  <span>تكرار</span>
+                </label>
+                <div class="volume-wrap" title="مستوى صوت التلاوة">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                  <input type="range" id="quran-volume" min="5" max="100" value="40" />
+                </div>
+              </div>
+            </div>
+
+            <div class="quran-progress-bar hidden" id="quran-progress-wrap">
+              <span class="time-mini" id="quran-current-time">00:00</span>
+              <input type="range" id="quran-seek" min="0" max="100" value="0" />
+              <span class="time-mini" id="quran-duration">00:00</span>
+            </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right/Secondary Column: Clean To-Do List -->
+        <aside class="card todo-card" id="todo-section">
+          <div class="card-head">
+            <div>
+              <h2>مهام المذاكرة</h2>
+              <p class="muted-text" id="todo-counter">لا توجد مهام متبقية</p>
+            </div>
+            <div class="todo-head-actions">
+              <button class="ghost-btn small hidden" id="btn-toggle-collapse-all" type="button" title="طيّ أو فتح كل القوائم الفرعية">طيّ الكل</button>
+              <button class="ghost-btn small" id="btn-toggle-note" type="button" title="سجل سريع لآخر موضع توقفت عنده">وقفت فين؟</button>
+              <button class="ghost-btn small hidden" id="btn-clear-done" type="button">مسح المكتمل</button>
+            </div>
+          </div>
+
+          <div class="study-note-wrap hidden" id="study-note-wrap">
+            <textarea id="study-note-input" rows="2" placeholder="اكتب هنا رقم الصفحة أو آخر فكرة وقفت عندها..."></textarea>
+          </div>
+
+          <form class="todo-form" id="todo-form">
+            <input type="text" id="todo-input" placeholder="أضف مهمة تريد إنجازها الآن..." maxlength="140" autocomplete="off" />
+            <button class="btn-add" type="submit" aria-label="إضافة مهمة">+</button>
+          </form>
+
+          <ul class="todo-list" id="todo-list"></ul>
+
+          <div class="todo-empty" id="todo-empty">
+            <span>اكتب هدفاً واحداً واضحاً للجلسة القادمة لتبدأ بدون تشتت.</span>
+          </div>
+
+          <div class="tomorrow-priority-wrap">
+            <label for="tomorrow-priority-input">أولوية الغد</label>
+            <input type="text" id="tomorrow-priority-input" placeholder="أهم مهمة تبدأ بها غداً (تُضاف تلقائياً)..." maxlength="120" autocomplete="off" />
+          </div>
+
+          <div class="niyyah-footer">
+            <span class="niyyah-label">تذكير لطيف:</span>
+            <p id="niyyah-quote">«من سلك طريقاً يلتمس فيه علماً سهّل الله له به طريقاً إلى الجنة»</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- PAGE 2: PRAYER TIMES & ADHKAR -->
+    <main class="page" id="page-worship">
+      <div class="mobile-subtabs" id="worship-mobile-subtabs" role="tablist" aria-label="أقسام الصلاة والأذكار">
+        <button class="mobile-subtab active" data-subtab="prayers" id="mob-sub-prayers" type="button">مواقيت الصلاة</button>
+        <button class="mobile-subtab" data-subtab="adhkar" id="mob-sub-adhkar" type="button">قائمة الأذكار</button>
+      </div>
+      <div class="worship-grid" data-mobile-sub="prayers" id="worship-grid">
+        <!-- Prayer Times & Prayer Checklist -->
+        <section class="card prayers-card">
+          <div class="card-head wrap-head">
+            <div>
+              <h2>مواقيت الصلاة اليوم</h2>
+              <p class="muted-text" id="prayer-date-line">جاري تحميل المواقيت...</p>
+            </div>
+            <div class="city-picker">
+              <select id="select-city" aria-label="اختيار المدينة">
+                <option value="Cairo,Egypt">القاهرة</option>
+                <option value="Giza,Egypt">الجيزة</option>
+                <option value="Alexandria,Egypt">الإسكندرية</option>
+                <option value="Mansoura,Egypt">المنصورة</option>
+                <option value="Tanta,Egypt">طنطا</option>
+                <option value="Zagazig,Egypt">الزقازيق</option>
+                <option value="Ismailia,Egypt">الإسماعيلية</option>
+                <option value="Asyut,Egypt">أسيوط</option>
+                <option value="Luxor,Egypt">الأقصر</option>
+                <option value="Aswan,Egypt">أسوان</option>
+                <option value="Makkah,Saudi Arabia">مكة المكرمة</option>
+                <option value="Madinah,Saudi Arabia">المدينة المنورة</option>
+                <option value="Riyadh,Saudi Arabia">الرياض</option>
+                <option value="Dubai,United Arab Emirates">دبي</option>
+              </select>
+              <button class="icon-btn small" id="btn-refresh-prayers" type="button" title="تحديث المواقيت">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Next Prayer Banner -->
+          <div class="next-prayer-banner" id="next-prayer-banner">
+            <div>
+              <span class="next-label">الصلاة القادمة</span>
+              <strong id="next-prayer-name">—</strong>
+            </div>
+            <div class="next-countdown-box">
+              <span class="next-label">المتبقي</span>
+              <span class="next-countdown" id="next-prayer-countdown">--:--:--</span>
+            </div>
+          </div>
+
+          <!-- Prayers List + Checklist -->
+          <div class="prayers-checklist" id="prayers-list"></div>
+
+          <div class="sunnah-row">
+            <span class="muted-text">نوافل اختيارية:</span>
+            <label class="sunnah-chip">
+              <input type="checkbox" id="check-duha" />
+              <span>صلاة الضحى</span>
+            </label>
+            <label class="sunnah-chip">
+              <input type="checkbox" id="check-shaf" />
+              <span>الشفع</span>
+            </label>
+            <label class="sunnah-chip">
+              <input type="checkbox" id="check-witr" />
+              <span>الوتر</span>
+            </label>
+            <label class="sunnah-chip hidden" id="taraweeh-chip">
+              <input type="checkbox" id="check-taraweeh" />
+              <span>التراويح</span>
+            </label>
+          </div>
+          <div class="prayer-alert-row">
+            <label class="toggle-row">
+              <input type="checkbox" id="toggle-prayer-alert" checked />
+              <span>تنبيه بالأذان عند دخول وقت الصلاة</span>
+            </label>
+            <label class="toggle-row" style="margin-top:6px;">
+              <input type="checkbox" id="toggle-pre-prayer-alert" checked />
+              <span>تنبيه قبل الأذان بـ 10 دقائق للاستعداد والوضوء</span>
+            </label>
+          </div>
+          <div class="weekly-barakah-bar" id="weekly-barakah-bar">
+            <span class="weekly-label">بركة الأسبوع:</span>
+            <span id="weekly-barakah-text">0 د مذاكرة • 0 صلاة • 0 أذكار</span>
+          </div>
+        </section>
+
+        <!-- Adhkar Checklist -->
+        <section class="card adhkar-card">
+          <div class="card-head wrap-head">
+            <div>
+              <h2>قائمة الأذكار</h2>
+              <p class="muted-text" id="adhkar-progress-text">اضغط على الذكر للعدّ أو علّم بالصح عند الإتمام</p>
+            </div>
+            <button class="ghost-btn small" id="btn-reset-adhkar" type="button">تصفير القسم</button>
+          </div>
+
+          <div class="adhkar-tabs" role="tablist" aria-label="أقسام الأذكار">
+            <button class="adhkar-tab active" data-cat="morning" type="button">أذكار الصباح</button>
+            <button class="adhkar-tab" data-cat="evening" type="button">أذكار المساء</button>
+            <button class="adhkar-tab" data-cat="studyExams" type="button">المذاكرة والامتحانات</button>
+            <button class="adhkar-tab" data-cat="afterPrayer" type="button">بعد الصلاة</button>
+            <button class="adhkar-tab" data-cat="sleep" type="button">أذكار النوم</button>
+            <button class="adhkar-tab" data-cat="repentance" type="button">التوبة إلى الله</button>
+            <button class="adhkar-tab" data-cat="tasbeeh" type="button">تسابيح سريعة</button>
+          </div>
+
+          <div class="adhkar-progress-track">
+            <div class="adhkar-progress-fill" id="adhkar-progress-fill"></div>
+          </div>
+
+          <div class="adhkar-list" id="adhkar-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- PAGE 3: QURAN READER -->
+    <main class="page" id="page-quran">
+      <!-- Friday Surah Al-Kahf Reminder Banner (Thursday Maghrib to Friday Maghrib) -->
+      <div class="kahf-banner hidden" id="kahf-banner">
+        <div class="kahf-banner-text">
+          <span class="kahf-badge" id="kahf-window-label">ليلة الجمعة</span>
+          <div>
+            <strong>تذكير سورة الكهف</strong>
+            <p class="muted-text">«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين» — وقتها من مغرب الخميس حتى مغرب الجمعة.</p>
+          </div>
+        </div>
+        <div class="kahf-banner-actions">
+          <button class="btn-kahf-open" id="btn-open-kahf" type="button">اقرأ سورة الكهف</button>
+          <label class="sunnah-chip">
+            <input type="checkbox" id="check-kahf-done" />
+            <span>تمت القراءة</span>
+          </label>
+        </div>
+      </div>
+
+      <section class="card mushaf-card" id="mushaf-card">
+        <div class="mushaf-toolbar">
+          <div class="mushaf-nav-group">
+            <div class="mushaf-top-select-row">
+              <select id="mushaf-surah-select" aria-label="الانتقال إلى سورة"></select>
+              <button class="ghost-btn small" id="btn-bookmark-page" type="button" title="حفظ علامة الوقوف على هذه الصفحة">حفظ علامة</button>
+              <button class="icon-btn small mushaf-tools-toggle" id="btn-mushaf-tools-toggle" type="button" aria-expanded="false" title="أدوات الخط والسور السريعة">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              </button>
+            </div>
+            <div class="mushaf-compact-bar">
+              <div class="wird-inline">
+                <button class="mushaf-chip ramadan-juz-btn hidden" id="btn-ramadan-juz" type="button" title="الانتقال إلى جزء اليوم في رمضان">جزء اليوم: ١</button>
+                <label class="sunnah-chip">
+                  <input type="checkbox" id="check-wird-done" />
+                  <span>وِرد اليوم</span>
+                </label>
+                <span class="muted-text" id="wird-streak"></span>
+              </div>
+              <div class="mushaf-nav-group" id="mushaf-page-nav">
+                <button class="btn-secondary small-sq" id="btn-prev-page" type="button" title="الصفحة السابقة">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+                <div class="page-jump-wrap">
+                  <input type="number" id="mushaf-page-input" min="1" max="604" value="1" aria-label="رقم الصفحة" />
+                  <span class="muted-text">/ 604</span>
+                </div>
+                <button class="btn-secondary small-sq" id="btn-next-page" type="button" title="الصفحة التالية">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mushaf-extra-collapsible" id="mushaf-extra-collapsible">
+            <div class="mushaf-tools-group">
+              <button class="ghost-btn small hidden" id="btn-resume-bookmark" type="button" title="الانتقال لآخر موضع توقفت عنده"></button>
+              <div class="font-controls" aria-label="حجم الخط">
+                <button class="ghost-btn small" id="btn-font-dec" type="button" title="تصغير الخط">أ-</button>
+                <button class="ghost-btn small" id="btn-font-inc" type="button" title="تكبير الخط">أ+</button>
+              </div>
+              <button class="ghost-btn small hidden" id="btn-download-mushaf" type="button" title="تحميل نص المصحف كاملاً للقراءة بدون نت (~1.5 MB)">
+                حفظ المصحف بدون نت
+              </button>
+            </div>
+
+            <div class="mushaf-quick-row">
+              <div class="mushaf-chips-scroll">
+                <button class="mushaf-chip" data-msurah="1" type="button">الفاتحة</button>
+                <button class="mushaf-chip" data-msurah="2" type="button">البقرة</button>
+                <button class="mushaf-chip" data-msurah="18" type="button">الكهف</button>
+                <button class="mushaf-chip" data-msurah="36" type="button">يس</button>
+                <button class="mushaf-chip" data-msurah="55" type="button">الرحمن</button>
+                <button class="mushaf-chip" data-msurah="67" type="button">الملك</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mushaf-reader" id="mushaf-reader">
+          <div class="mushaf-surah-header" id="mushaf-surah-header">
+            <h2 id="mushaf-surah-title">سورة الفاتحة</h2>
+            <span class="muted-text" id="mushaf-surah-meta">اضغط على أي آية لحفظ موضع الوقوف • اسحب يميناً أو يساراً لتقليب الصفحات</span>
+          </div>
+          <div class="mushaf-bismillah hidden" id="mushaf-bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+          <div class="mushaf-ayahs" id="mushaf-ayahs">
+            <p class="muted-text">جاري تحميل السورة...</p>
+          </div>
+          <div class="mushaf-bottom-pager" id="mushaf-bottom-pager">
+            <button class="ghost-btn small" id="btn-bottom-prev-page" type="button">› الصفحة السابقة</button>
+            <span class="muted-text" id="mushaf-bottom-page-label">ص ١</span>
+            <button class="ghost-btn small" id="btn-bottom-next-page" type="button">الصفحة التالية ‹</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PAGE 4: STATISTICS -->
+    <main class="page" id="page-stats">
+      <section class="card stats-shell-card">
+        <div class="stats-head">
+          <div>
+            <h2>إحصائيات الإنجاز والبركة</h2>
+            <p class="muted-text" id="stats-period-subtitle">متابعة أسبوعية (السبت — الجمعة) ومقارنة مستمرة مع الحفاظ على خفّة التطبيق</p>
+          </div>
+          <div class="stats-period-tabs" role="tablist" aria-label="فترة الإحصائيات">
+            <button class="stats-period-btn active" data-period="week" type="button">الأسبوع</button>
+            <button class="stats-period-btn" data-period="month" type="button">الشهر</button>
+            <button class="stats-period-btn" data-period="year" type="button">السنة</button>
+            <button class="stats-period-btn ramadan-period-btn" data-period="ramadan" type="button">🌙 رمضان</button>
+          </div>
+        </div>
+
+        <div class="stats-verdict-card" id="stats-verdict-card">
+          <div class="stats-verdict-icon" id="stats-verdict-icon">✦</div>
+          <div>
+            <strong id="stats-verdict-title">بدايةٌ مباركة بإذن الله</strong>
+            <p id="stats-verdict-msg">هذا هو سجلك الأول، ومع الاستمرار ستظهر لك مقارنة تعينك على الثبات والتقدّم.</p>
+          </div>
+        </div>
+
+        <div class="stats-kpi-grid" id="stats-kpi-grid"></div>
+
+        <div class="stats-chart-card" id="stats-chart-card">
+          <div class="stats-chart-head">
+            <strong id="stats-chart-title">توزيع النشاط خلال الأسبوع (السبت — الجمعة)</strong>
+            <span class="muted-text" id="stats-chart-legend">مؤشر مركب من المذاكرة والصلاة والوِرد</span>
+          </div>
+          <div class="stats-bars" id="stats-bars"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- First-Time Welcome Modal -->
+    <div class="welcome-modal-backdrop hidden" id="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div class="welcome-modal-card">
+        <div class="welcome-brand-row">
+          <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28.5" fill="#11241c" stroke="#d4af37" stroke-width="2"/>
+            <path d="M29.5 16.5A16.5 16.5 0 1 0 45.5 41.8A13.5 13.5 0 1 1 29.5 16.5Z" fill="#5cc492"/>
+            <path d="M39.5 18.5L41.6 24.9L48 27L41.6 29.1L39.5 35.5L37.4 29.1L31 27L37.4 24.9Z" fill="#dfc052"/>
+          </svg>
+          <div>
+            <h2 id="welcome-title">أهلاً بك في «سكينة»</h2>
+            <p class="muted-text">تركيز هادئ وبركة في الوقت — صدقة جارية لوجه الله</p>
+          </div>
+        </div>
+        <ul class="welcome-tips">
+          <li><strong>1. اختر مدينتك:</strong> لضبط مواقيت الصلاة والأذان بدقة.</li>
+          <li><strong>2. وضع التركيز:</strong> من «تخصيص الوقت» اختر القفل الكامل للهاتف أو حظر المشتتات فقط للتابلت.</li>
+          <li><strong>3. المصحف والإحصائيات:</strong> المصحف كاملاً بدون نت + متابعة أسبوعية وشهرية وسنوية.</li>
+        </ul>
+        <div class="welcome-city-row">
+          <label for="welcome-city-select">مدينتك لمواقيت الصلاة:</label>
+          <select id="welcome-city-select"></select>
+        </div>
+        <button class="btn-primary welcome-start-btn" id="btn-welcome-start" type="button">بسم الله — ابدأ الآن</button>
+        <p class="sadaqah-footer-note">مجاني بالكامل بدون إعلانات • نسألكم صالح الدعاء بالقبول والتوفيق</p>
+      </div>
+    </div>
+
+    <!-- Subtle Toast Alert for Timer End -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite">
+      <div class="toast-body">
+        <strong id="toast-title">انتهت الجلسة</strong>
+        <p id="toast-msg">بارك الله في وقتك، خذ راحة قصيرة.</p>
+      </div>
+      <button class="toast-close" id="btn-toast-close" type="button" aria-label="إغلاق">×</button>
+    </div>
+
+    <!-- Native-style Bottom Navigation (Phones <= 720px) -->
+    <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="التنقل السفلي">
+      <button class="mobile-nav-tab active" data-page="study" id="mob-tab-study" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>التركيز</span>
+      </button>
+      <button class="mobile-nav-tab" data-page="worship" id="mob-tab-worship" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span>الصلاة والأذكار</span>
+      </button>
+      <button class="mobile-nav-tab" data-page="quran" id="mob-tab-quran" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>المصحف</span>
+        <span class="kahf-dot hidden" id="mobile-kahf-dot" title="تنبيه سورة الكهف"></span>
+      </button>
+      <button class="mobile-nav-tab" data-page="stats" id="mob-tab-stats" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="12" y="6" width="3" height="11" rx="1"/><rect x="17" y="13" width="3" height="4" rx="1"/></svg>
+        <span>الإحصائيات</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سكينة — الصلاة والأذكار</title>
+  <style>
+    :root {
+      --bg: #0c1210;
+      --surface: #131c18;
+      --bg-soft: #1a2520;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eef4f0;
+      --text-muted: #98aba1;
+      --accent: #52b788;
+      --accent-text: #74d3a7;
+      --accent-dim: rgba(82, 183, 136, 0.14);
+      --gold: #d4af37;
+    }
+
+    [data-theme="light"] {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --bg-soft: #edf3ef;
+      --border: rgba(15, 35, 25, 0.1);
+      --border-strong: rgba(15, 35, 25, 0.18);
+      --text: #15221c;
+      --text-muted: #587064;
+      --accent: #1f8a5b;
+      --accent-text: #18724b;
+      --accent-dim: rgba(31, 138, 91, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      font-family: "Tajawal", "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .popup-shell {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+
+    .popup-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .popup-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .popup-tab-btn.active {
+      background: var(--surface);
+      color: var(--accent-text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+    }
+
+    .popup-panes-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    .popup-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .popup-pane.hidden {
+      display: none !important;
+    }
+
+    /* Electronic Tasbeeh Pane */
+    .tasbeeh-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .tasbeeh-phrases {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      justify-content: center;
+    }
+
+    .tasbeeh-phrase-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tasbeeh-phrase-chip.active {
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .tasbeeh-targets {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 9px;
+    }
+
+    .tasbeeh-target-pills {
+      display: flex;
+      gap: 4px;
+    }
+
+    .tasbeeh-target-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .tasbeeh-target-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .tasbeeh-tap-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px 0;
+    }
+
+    .tasbeeh-circle-btn {
+      width: 172px;
+      height: 172px;
+      border-radius: 50%;
+      border: 3px solid rgba(82, 183, 136, 0.45);
+      background: radial-gradient(circle at 35% 30%, rgba(82, 183, 136, 0.2), var(--bg-soft) 72%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+      transition: transform 0.08s ease, border-color 0.15s ease;
+      font-family: inherit;
+    }
+
+    .tasbeeh-circle-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .tasbeeh-circle-btn:active,
+    .tasbeeh-circle-btn.is-tapped {
+      transform: scale(0.95);
+    }
+
+    .tasbeeh-phrase-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent-text);
+      padding: 0 12px;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .tasbeeh-count-num {
+      font-size: 2.4rem;
+      font-weight: 700;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tasbeeh-goal-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .tasbeeh-progress-track {
+      width: 82%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .tasbeeh-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      transition: width 0.15s ease;
+    }
+
+    .tasbeeh-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .tasbeeh-total-badge {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .tasbeeh-total-badge strong {
+      color: var(--accent-text);
+    }
+
+    .tasbeeh-reset-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tasbeeh-reset-btn:hover {
+      border-color: #e07a5f;
+      color: #f0957d;
+    }
+
+    .popup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-mini strong {
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .open-app-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.75rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .open-app-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .next-card {
+      background: linear-gradient(135deg, rgba(82, 183, 136, 0.16), rgba(82, 183, 136, 0.05));
+      border: 1px solid rgba(82, 183, 136, 0.3);
+      border-radius: 11px;
+      padding: 8px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .next-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .next-name {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: var(--accent-text);
+    }
+
+    .next-countdown {
+      font-size: 1.04rem;
+      font-weight: 700;
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+      text-align: left;
+    }
+
+    .session-prayer-btn {
+      width: 100%;
+      border: none;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #0b1410;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-prayer-btn.is-running {
+      background: var(--accent-dim);
+      color: var(--accent-text);
+      border: 1px solid rgba(82, 183, 136, 0.35);
+    }
+
+    [data-theme="light"] .session-prayer-btn:not(.is-running) {
+      color: #ffffff;
+    }
+
+    .pinned-mini {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 9px;
+      border-radius: 9px;
+      background: rgba(212, 175, 55, 0.08);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      font-size: 0.79rem;
+    }
+
+    .pinned-mini-text {
+      flex: 1;
+      min-width: 0;
+      line-height: 1.75;
+      padding: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pinned-done-btn {
+      width: 19px;
+      height: 19px;
+      border-radius: 6px;
+      border: 1.5px solid var(--gold);
+      background: transparent;
+      color: var(--gold);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .pinned-done-btn:hover {
+      background: var(--gold);
+      color: #0b1410;
+    }
+
+    .prayers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .prayer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      font-size: 0.81rem;
+    }
+
+    .prayer-row.is-next {
+      border-color: rgba(82, 183, 136, 0.55);
+      background: rgba(82, 183, 136, 0.08);
+    }
+
+    .prayer-row.is-done .prayer-name {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+
+    .prayer-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .prayer-check {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1.5px solid var(--border-strong);
+      background: transparent;
+      color: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .prayer-row.is-done .prayer-check {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #0b1410;
+    }
+
+    .badge-next {
+      font-size: 0.65rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    .prayer-time {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .adhkar-quick-btn,
+    .kahf-quick-btn {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-soft);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .adhkar-quick-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .kahf-quick-btn {
+      border-color: rgba(212, 175, 55, 0.35);
+      background: rgba(212, 175, 55, 0.08);
+      color: var(--gold);
+    }
+
+    .adhkar-pill {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-dim);
+      color: var(--accent-text);
+    }
+
+    /* Compact Quran Player Card */
+    .quran-player-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .qp-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .qp-reciter-picker {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .qp-reciter-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .qp-reciter-trigger span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .qp-reciter-trigger:hover {
+      border-color: var(--accent);
+    }
+
+    .qp-reciter-popover {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      inset-inline-start: 0;
+      width: 225px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 7px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .qp-reciter-search {
+      width: 100%;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-strong);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    .qp-reciter-search:focus {
+      border-color: var(--accent);
+    }
+
+    .qp-reciter-list {
+      max-height: 170px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .qp-reciter-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      text-align: right;
+      padding: 5px 7px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.76rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .qp-reciter-item:hover {
+      background: var(--bg-soft);
+    }
+
+    .qp-reciter-item.active {
+      background: var(--accent-dim);
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+
+    .qp-surah-select {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      outline: none;
+    }
+
+    .qp-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .qp-ctrl-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 34px;
+    }
+
+    .qp-ctrl-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .qp-play-btn {
+      border: none;
+      background: var(--accent);
+      color: #0b1410;
+      border-radius: 9px;
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      min-width: 72px;
+    }
+
+    [data-theme="light"] .qp-play-btn {
+      color: #ffffff;
+    }
+
+    .qp-seek-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      direction: ltr;
+    }
+
+    .qp-time {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 32px;
+      text-align: center;
+    }
+
+    .qp-seek-row input[type="range"],
+    .qp-vol-wrap input[type="range"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .qp-seek-row input[type="range"] {
+      flex: 1;
+      height: 4px;
+    }
+
+    .qp-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qp-vol-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      color: var(--text-muted);
+    }
+
+    .qp-vol-wrap input[type="range"] {
+      width: 100%;
+      max-width: 105px;
+      height: 4px;
+    }
+
+    .qp-checks {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .qp-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .qp-checks input {
+      accent-color: var(--accent);
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.79rem;
+      padding: 12px 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="popup-shell">
+    <div class="popup-header">
+      <div class="brand-mini">
+        <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="28" fill="#11241c" stroke="#d4af37" stroke-width="2.4"/>
+          <path d="M29.5 16.5A16.5 16.5 0 1 0 45.5 41.8A13.5 13.5 0 1 1 29.5 16.5Z" fill="#5cc492"/>
+          <path d="M39.5 18.5L41.6 24.9L48 27L41.6 29.1L39.5 35.5L37.4 29.1L31 27L37.4 24.9Z" fill="#dfc052"/>
+        </svg>
+        <strong id="popup-header-title">سكينة — مواقيت اليوم</strong>
+      </div>
+      <button class="open-app-btn" id="btn-open-main" type="button">فتح التطبيق ↗</button>
+    </div>
+
+    <div class="popup-tabs" role="tablist" aria-label="أقسام النافذة">
+      <button class="popup-tab-btn active" id="ptab-prayers" type="button" data-ptab="prayers">الصلوات والقرآن</button>
+      <button class="popup-tab-btn" id="ptab-tasbeeh" type="button" data-ptab="tasbeeh">السبحة الإلكترونية</button>
+    </div>
+
+    <div class="popup-panes-wrap" id="popup-panes-wrap">
+      <div class="popup-pane" id="popup-pane-prayers">
+
+    <div class="next-card">
+      <div>
+        <span class="next-label">الصلاة القادمة</span>
+        <span class="next-name" id="popup-next-name">—</span>
+      </div>
+      <div>
+        <span class="next-label" style="text-align:left">المتبقي</span>
+        <div class="next-countdown" id="popup-countdown">--:--:--</div>
+      </div>
+    </div>
+
+    <button class="session-prayer-btn" id="btn-session-before-prayer" type="button">
+      ابدأ جلسة تركيز الآن
+    </button>
+
+    <div class="pinned-mini hidden" id="popup-pinned-wrap">
+      <button class="pinned-done-btn" id="btn-popup-pinned-done" type="button" title="إتمام المهمة">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+      <span class="pinned-mini-text" id="popup-pinned-text"></span>
+    </div>
+
+    <div class="prayers-list" id="popup-prayers-list"></div>
+
+    <button class="kahf-quick-btn hidden" id="btn-popup-kahf" type="button">
+      <span id="popup-kahf-label">سورة الكهف — نور ما بين الجمعتين</span>
+      <span class="adhkar-pill" style="background:rgba(212,175,55,0.16);color:#d4af37">اقرأها الآن</span>
+    </button>
+
+    <button class="adhkar-quick-btn" id="btn-popup-adhkar" type="button">
+      <span id="popup-adhkar-label">أذكار الصباح</span>
+      <span class="adhkar-pill" id="popup-adhkar-status">افتح الآن</span>
+    </button>
+
+    <!-- Full Compact Quran Audio Controller -->
+    <div class="quran-player-card">
+      <div class="qp-top">
+        <div class="qp-reciter-picker" id="qp-reciter-picker">
+          <button class="qp-reciter-trigger" id="qp-reciter-btn" type="button" aria-expanded="false">
+            <span id="qp-reciter-name">مشاري راشد العفاسي</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="qp-reciter-popover hidden" id="qp-reciter-popover">
+            <input type="text" class="qp-reciter-search" id="qp-reciter-search" placeholder="ابحث عن القارئ..." autocomplete="off" />
+            <div class="qp-reciter-list" id="qp-reciter-list"></div>
+          </div>
+        </div>
+        <select class="qp-surah-select" id="popup-quran-surah" aria-label="اختيار السورة"></select>
+      </div>
+
+      <div class="qp-controls">
+        <button class="qp-ctrl-btn" id="qp-prev-surah" type="button" title="السورة السابقة">⏮</button>
+        <button class="qp-ctrl-btn" id="qp-back-15" type="button" title="تأخير 15 ثانية">-15ث</button>
+        <button class="qp-play-btn" id="qp-toggle-play" type="button">تشغيل</button>
+        <button class="qp-ctrl-btn" id="qp-fwd-15" type="button" title="تقديم 15 ثانية">+15ث</button>
+        <button class="qp-ctrl-btn" id="qp-next-surah" type="button" title="السورة التالية">⏭</button>
+      </div>
+
+      <div class="qp-seek-row hidden" id="qp-seek-row">
+        <span class="qp-time" id="qp-current-time">00:00</span>
+        <input type="range" id="qp-seek" min="0" max="100" value="0" />
+        <span class="qp-time" id="qp-duration">00:00</span>
+      </div>
+
+      <div class="qp-bottom">
+        <div class="qp-vol-wrap" title="مستوى الصوت">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <input type="range" id="qp-volume" min="5" max="100" value="40" />
+        </div>
+        <div class="qp-checks">
+          <label title="تشغيل السورة التالية تلقائياً">
+            <input type="checkbox" id="qp-auto-next" checked />
+            <span>التالية</span>
+          </label>
+          <label title="تكرار نفس السورة">
+            <input type="checkbox" id="qp-loop" />
+            <span>تكرار</span>
+          </label>
+        </div>
+      </div>
+    </div>
+      </div><!-- /popup-pane-prayers -->
+
+      <div class="popup-pane hidden" id="popup-pane-tasbeeh">
+        <div class="tasbeeh-panel">
+          <div class="tasbeeh-phrases" id="tasbeeh-phrases"></div>
+
+          <div class="tasbeeh-targets">
+            <span>الهدف في الدورة:</span>
+            <div class="tasbeeh-target-pills" id="tasbeeh-target-pills">
+              <button type="button" class="tasbeeh-target-btn active" data-target="33">33</button>
+              <button type="button" class="tasbeeh-target-btn" data-target="100">100</button>
+              <button type="button" class="tasbeeh-target-btn" data-target="0">مفتوح</button>
+            </div>
+          </div>
+
+          <div class="tasbeeh-tap-area">
+            <button type="button" class="tasbeeh-circle-btn" id="btn-tasbeeh-tap" title="اضغط للتسبيح (أو Space)">
+              <span class="tasbeeh-phrase-title" id="tasbeeh-phrase-title">سبحان الله</span>
+              <span class="tasbeeh-count-num" id="tasbeeh-count-num">0</span>
+              <span class="tasbeeh-goal-label" id="tasbeeh-goal-label">من 33</span>
+            </button>
+            <div class="tasbeeh-progress-track">
+              <div class="tasbeeh-progress-fill" id="tasbeeh-progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="tasbeeh-footer">
+            <span class="tasbeeh-total-badge">اليوم: <strong id="tasbeeh-today-total">0</strong> تسبيحة</span>
+            <button type="button" class="tasbeeh-reset-btn" id="btn-tasbeeh-reset">تصفير</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="tray-popup.js"></script>
+</body>
+</html>

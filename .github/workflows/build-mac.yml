@@ -1,0 +1,64 @@
+name: Build Sakina for macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/build-mac.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci --ignore-scripts && npm rebuild || npm install
+
+      - name: Generate macOS .icns icon
+        run: |
+          mkdir -p /tmp/sakina.iconset
+          sips -z 16 16     desktop/icon.png --out /tmp/sakina.iconset/icon_16x16.png
+          sips -z 32 32     desktop/icon.png --out /tmp/sakina.iconset/icon_16x16@2x.png
+          sips -z 32 32     desktop/icon.png --out /tmp/sakina.iconset/icon_32x32.png
+          sips -z 64 64     desktop/icon.png --out /tmp/sakina.iconset/icon_32x32@2x.png
+          sips -z 128 128   desktop/icon.png --out /tmp/sakina.iconset/icon_128x128.png
+          sips -z 256 256   desktop/icon.png --out /tmp/sakina.iconset/icon_128x128@2x.png
+          sips -z 256 256   desktop/icon.png --out /tmp/sakina.iconset/icon_256x256.png
+          cp desktop/icon.png /tmp/sakina.iconset/icon_256x256@2x.png
+          cp desktop/icon.png /tmp/sakina.iconset/icon_512x512.png
+          iconutil -c icns /tmp/sakina.iconset -o desktop/icon.icns
+
+      - name: Package & create DMGs (arm64 + x64)
+        run: |
+          npm install -g @electron/packager
+          mkdir -p out-dmgs
+          for ARCH in arm64 x64; do
+            npx electron-packager desktop "Sakina" \
+              --platform=darwin \
+              --arch=$ARCH \
+              --icon=desktop/icon.icns \
+              --out=build-$ARCH \
+              --overwrite
+            APP_DIR=$(find build-$ARCH -maxdepth 2 -name "Sakina.app" | head -n 1)
+            mkdir -p dmg-stage-$ARCH
+            cp -R "$APP_DIR" dmg-stage-$ARCH/Sakina.app
+            ln -s /Applications dmg-stage-$ARCH/Applications
+            hdiutil create -volname "Sakina" -srcfolder dmg-stage-$ARCH -ov -format UDZO "out-dmgs/Sakina-Mac-$ARCH.dmg"
+          done
+
+      - name: Upload macOS DMGs to Release v2.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload v2.0 out-dmgs/Sakina-Mac-arm64.dmg out-dmgs/Sakina-Mac-x64.dmg --clobber

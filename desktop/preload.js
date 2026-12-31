@@ -1,0 +1,31 @@
+const { contextBridge, ipcRenderer } = require("electron");
+
+contextBridge.exposeInMainWorld("sakinaDesktop", {
+  toggleAlwaysOnTop: () => ipcRenderer.invoke("toggle-always-on-top"),
+  toggleFullScreen: () => ipcRenderer.invoke("toggle-fullscreen"),
+  getFullScreen: () => ipcRenderer.invoke("get-fullscreen"),
+  onFullScreenChanged: (cb) => ipcRenderer.on("fullscreen-changed", (_e, isFs) => cb(isFs)),
+  getLocalAudio: (reciter, surah) => ipcRenderer.invoke("get-local-audio", { reciter, surah }),
+  downloadSurah: (reciter, surah, urls) => ipcRenderer.invoke("download-surah", { reciter, surah, urls }),
+  getMushafSurah: (surah) => ipcRenderer.invoke("get-mushaf-surah", surah),
+  saveMushafSurah: (surahData) => ipcRenderer.invoke("save-mushaf-surah", surahData),
+  hasFullMushaf: () => ipcRenderer.invoke("has-full-mushaf"),
+  downloadFullMushaf: () => ipcRenderer.invoke("download-full-mushaf"),
+  startAppBlocker: (payload) => ipcRenderer.invoke("start-app-blocker", payload),
+  stopAppBlocker: () => ipcRenderer.invoke("stop-app-blocker"),
+  isAdmin: () => ipcRenderer.invoke("is-admin"),
+  setNeedsAdmin: (needed) => ipcRenderer.invoke("set-needs-admin", needed),
+  relaunchAsAdmin: (arg) => ipcRenderer.invoke("relaunch-as-admin", arg),
+  setFocusLock: (locked) => ipcRenderer.invoke("set-focus-lock", locked),
+  getAutoStart: () => ipcRenderer.invoke("get-autostart"),
+  setAutoStart: (enabled) => ipcRenderer.invoke("set-autostart", enabled),
+  showNotification: (title, body) => ipcRenderer.invoke("show-notification", { title, body }),
+  listRunningApps: () => ipcRenderer.invoke("list-running-apps"),
+  pickAppExe: () => ipcRenderer.invoke("pick-app-exe"),
+  onAppBlocked: (cb) => ipcRenderer.on("app-blocked", (_e, exeName) => cb(exeName)),
+  onCloseBlocked: (cb) => ipcRenderer.on("close-blocked", () => cb()),
+  onTrayAction: (cb) => ipcRenderer.on("tray-action", (_e, action, payload) => cb(action, payload)),
+  onTrayStateSync: (cb) => ipcRenderer.on("tray-state-sync", () => cb()),
+  onTrayQuranCommand: (cb) => ipcRenderer.on("tray-quran-command", (_e, cmd) => cb(cmd)),
+  sendLiveStatus: (status) => ipcRenderer.send("update-live-status", status)
+});

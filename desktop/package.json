@@ -1,0 +1,12 @@
+{
+  "name": "sakina-lockin",
+  "version": "2.0.0",
+  "description": "تطبيق سكينة للمذاكرة والتركيز ومواقيت الصلاة والأذكار",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}

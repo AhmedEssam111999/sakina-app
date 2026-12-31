@@ -1,0 +1,20 @@
+{
+  "name": "سكينة — تركيز هادئ وبركة في الوقت",
+  "short_name": "سكينة",
+  "description": "مؤقت تركيز، مواقيت الصلاة، الأذكار، والمصحف كاملاً بدون نت.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1210",
+  "theme_color": "#0c1210",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "256x256",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
