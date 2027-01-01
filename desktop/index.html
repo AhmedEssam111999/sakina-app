@@ -124,8 +124,14 @@
     <!-- PAGE 1: STUDY & LOCK IN -->
     <main class="page active" id="page-study">
       <div class="study-view-switcher" id="study-view-switcher" role="tablist">
-        <button class="study-view-pill active" id="btn-study-view-focus" type="button">⏱ جلسة التركيز والمهام</button>
-        <button class="study-view-pill" id="btn-study-view-notes" type="button">📓 دفتر المذاكرة والمجلدات</button>
+        <button class="study-view-pill active" id="btn-study-view-focus" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <span id="lbl-study-view-focus">جلسة التركيز والمهام</span>
+        </button>
+        <button class="study-view-pill" id="btn-study-view-notes" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+          <span id="lbl-study-view-notes">دفتر المذاكرة والمجلدات</span>
+        </button>
       </div>
       <div class="study-grid" id="study-grid">
         <!-- Left/Main Column: Timer + Optional Quran -->
@@ -419,6 +425,11 @@
               <button class="primary-btn small" id="btn-new-folder" type="button">+ مجلد جديد</button>
             </div>
           </div>
+          <form class="notes-new-folder-form hidden" id="notes-new-folder-form">
+            <input type="text" class="notes-search-input" id="input-new-folder-name" placeholder="اسم المجلد الجديد (مثل: كيمياء، أحياء)..." autocomplete="off" />
+            <button class="primary-btn small" id="btn-confirm-new-folder" type="submit">إنشاء</button>
+            <button class="ghost-btn small" id="btn-cancel-new-folder" type="button">إلغاء</button>
+          </form>
           <div class="notes-folders-grid" id="notes-folders-grid"></div>
         </div>
 
@@ -618,6 +629,11 @@
               <button class="primary-btn small" id="btn-new-folder" type="button">+ مجلد جديد</button>
             </div>
           </div>
+          <form class="notes-new-folder-form hidden" id="notes-new-folder-form">
+            <input type="text" class="notes-search-input" id="input-new-folder-name" placeholder="اسم المجلد الجديد (مثل: كيمياء، أحياء)..." autocomplete="off" />
+            <button class="primary-btn small" id="btn-confirm-new-folder" type="submit">إنشاء</button>
+            <button class="ghost-btn small" id="btn-cancel-new-folder" type="button">إلغاء</button>
+          </form>
           <div class="notes-folders-grid" id="notes-folders-grid"></div>
         </div>
 

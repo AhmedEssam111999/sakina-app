@@ -76,7 +76,9 @@
     "btn-welcome-start": "Bismillah — Get Started",
     "welcome-sadaqah-note": "Completely free with zero ads • Keep us in your sincere prayers",
     "btn-study-view-focus": "⏱ Focus & Tasks",
-    "btn-study-view-notes": "📓 Study Notebook"
+    "btn-study-view-notes": "📓 Study Notebook",
+    "lbl-study-view-focus": "Focus & Tasks",
+    "lbl-study-view-notes": "Study Notebook"
   };
 
   const ID_PLACEHOLDER_EN = {

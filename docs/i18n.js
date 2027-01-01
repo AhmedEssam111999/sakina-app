@@ -79,7 +79,9 @@
     "qibla-hint-text": "For best accuracy, wave phone in a figure-8 away from metal",
     "btn-study-view-focus": "⏱ Focus & Tasks",
     "btn-study-view-notes": "📓 Study Notebook",
-    "mob-sub-notes": "📓 Notes"
+    "lbl-study-view-focus": "Focus & Tasks",
+    "lbl-study-view-notes": "Study Notebook",
+    "mob-sub-notes": "Notes"
   };
 
   const ID_PLACEHOLDER_EN = {

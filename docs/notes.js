@@ -352,19 +352,31 @@
     }, 320);
   }
 
-  async function createNewFolder() {
-    const name = window.prompt(tr("اسم المجلد الجديد (مثل: كيمياء، أحياء، إنجليزي):", "New folder name (e.g. Chemistry, Biology):"));
-    if (!name || !name.trim()) return;
+  function toggleNewFolderForm(show) {
+    const form = $("notes-new-folder-form");
+    const inp = $("input-new-folder-name");
+    if (!form) return;
+    form.classList.toggle("hidden", !show);
+    if (show && inp) {
+      inp.value = "";
+      inp.focus();
+    }
+  }
+
+  async function createNewFolderWithName(rawName) {
+    const name = String(rawName || "").trim();
+    if (!name) return;
     const idx = foldersCache.length % FOLDER_COLORS.length;
     const folder = {
       id: "fld_" + uid(),
-      name: name.trim(),
+      name,
       color: FOLDER_COLORS[idx],
       icon: FOLDER_ICONS[idx],
       createdAt: Date.now()
     };
     await idbPut(STORE_FOLDERS, folder);
     foldersCache.push(folder);
+    toggleNewFolderForm(false);
     renderFolders();
     openFolder(folder.id);
     await createNewNote();
@@ -394,34 +406,80 @@
     if (titleInput) { titleInput.focus(); titleInput.select(); }
   }
 
+  function appendImageElement(src) {
+    const editor = $("notes-editor-body");
+    if (!editor || !src) return;
+    const wrap = document.createElement("div");
+    wrap.className = "note-img-wrap";
+    wrap.dataset.align = "center";
+    wrap.contentEditable = "false";
+    wrap.innerHTML = `
+      <div class="note-img-controls">
+        <div class="note-img-bar">
+          <button type="button" class="note-img-ctrl-btn" data-img-w="35%">35%</button>
+          <button type="button" class="note-img-ctrl-btn" data-img-w="65%">65%</button>
+          <button type="button" class="note-img-ctrl-btn" data-img-w="100%">100%</button>
+          <button type="button" class="note-img-ctrl-btn" data-img-align="right">⇥</button>
+          <button type="button" class="note-img-ctrl-btn" data-img-align="center">↔</button>
+          <button type="button" class="note-img-ctrl-btn" data-img-align="left">⇤</button>
+        </div>
+        <button type="button" class="note-img-remove" title="${tr("حذف الصورة", "Remove image")}">×</button>
+      </div>
+      <img src="${src}" alt="note-image" />
+    `;
+    editor.appendChild(wrap);
+    const p = document.createElement("p");
+    p.innerHTML = "<br>";
+    editor.appendChild(p);
+    scheduleSave();
+  }
+
   async function insertCompressedImage(file) {
     if (!file || !activeNoteId) return;
-    const editor = $("notes-editor-body");
-    if (!editor) return;
     try {
       setSaveStatus(tr("جاري ضغط الصورة...", "Compressing image..."));
       const dataUrl = await compressImageFile(file);
-      const wrap = document.createElement("div");
-      wrap.className = "note-img-wrap";
-      wrap.contentEditable = "false";
-      wrap.innerHTML = `<img src="${dataUrl}" alt="note-image" /><button type="button" class="note-img-remove" title="${tr("حذف الصورة", "Remove image")}">×</button>`;
-      editor.appendChild(wrap);
-      const p = document.createElement("p");
-      p.innerHTML = "<br>";
-      editor.appendChild(p);
-      scheduleSave();
+      appendImageElement(dataUrl);
     } catch {
       setSaveStatus(tr("تعذر إدراج الصورة", "Image error"));
     }
+  }
+
+  async function insertImageFromUrl(url) {
+    if (!url || !activeNoteId) return;
+    if (url.startsWith("data:image/")) {
+      appendImageElement(url);
+      return;
+    }
+    try {
+      setSaveStatus(tr("جاري جلب الصورة...", "Loading image..."));
+      const res = await fetch(url);
+      if (res.ok) {
+        const blob = await res.blob();
+        if (blob.type && blob.type.startsWith("image/")) {
+          const dataUrl = await compressImageFile(blob);
+          appendImageElement(dataUrl);
+          return;
+        }
+      }
+    } catch {
+      // CORS blocked — embed URL directly as fallback
+    }
+    appendImageElement(url);
   }
 
   function refreshLang() {
     const setTxt = (id, ar, enTxt) => { const n = $(id); if (n) n.textContent = tr(ar, enTxt); };
     setTxt("notes-folders-title", "دفتر المذاكرة والمجلدات", "Study Notebook & Folders");
     setTxt("btn-new-folder", "+ مجلد جديد", "+ New Folder");
+    setTxt("btn-confirm-new-folder", "إنشاء", "Create");
+    setTxt("btn-cancel-new-folder", "إلغاء", "Cancel");
     setTxt("btn-back-folders", "← المجلدات", "← Folders");
     setTxt("btn-new-note", "+ صفحة جديدة", "+ New Page");
     setTxt("btn-note-img", "🖼 صورة", "🖼 Image");
+
+    const folderInp = $("input-new-folder-name");
+    if (folderInp) folderInp.placeholder = tr("اسم المجلد الجديد (مثل: كيمياء، أحياء)...", "New folder name (e.g. Chemistry)...");
 
     const search = $("notes-search-input");
     if (search) search.placeholder = tr("ابحث في جميع الملاحظات...", "Search all notes...");
@@ -458,7 +516,26 @@
     renderFolders();
 
     const btnNewFolder = $("btn-new-folder");
-    if (btnNewFolder) btnNewFolder.addEventListener("click", createNewFolder);
+    const newFolderForm = $("notes-new-folder-form");
+    const newFolderInput = $("input-new-folder-name");
+    const btnCancelNewFolder = $("btn-cancel-new-folder");
+    if (btnNewFolder) {
+      btnNewFolder.addEventListener("click", () => {
+        const isHidden = newFolderForm ? newFolderForm.classList.contains("hidden") : true;
+        toggleNewFolderForm(isHidden);
+      });
+    }
+    if (btnCancelNewFolder) {
+      btnCancelNewFolder.addEventListener("click", () => toggleNewFolderForm(false));
+    }
+    if (newFolderForm) {
+      newFolderForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (newFolderInput && newFolderInput.value.trim()) {
+          createNewFolderWithName(newFolderInput.value);
+        }
+      });
+    }
 
     const search = $("notes-search-input");
     if (search) {
@@ -506,10 +583,59 @@
           scheduleSave();
           return;
         }
-        const img = e.target.closest(".note-img-wrap img");
-        if (img) {
-          img.closest(".note-img-wrap").classList.toggle("is-compact");
-          scheduleSave();
+        const wBtn = e.target.closest("[data-img-w]");
+        if (wBtn) {
+          const wrap = wBtn.closest(".note-img-wrap");
+          if (wrap) {
+            wrap.style.width = wBtn.dataset.imgW;
+            scheduleSave();
+          }
+          return;
+        }
+        const aBtn = e.target.closest("[data-img-align]");
+        if (aBtn) {
+          const wrap = aBtn.closest(".note-img-wrap");
+          if (wrap) {
+            wrap.dataset.align = aBtn.dataset.imgAlign;
+            scheduleSave();
+          }
+          return;
+        }
+        const wrap = e.target.closest(".note-img-wrap");
+        editor.querySelectorAll(".note-img-wrap.is-selected").forEach((el) => {
+          if (el !== wrap) el.classList.remove("is-selected");
+        });
+        if (wrap) wrap.classList.toggle("is-selected");
+      });
+      editor.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        editor.classList.add("is-dragover");
+      });
+      editor.addEventListener("dragleave", () => {
+        editor.classList.remove("is-dragover");
+      });
+      editor.addEventListener("drop", (e) => {
+        e.preventDefault();
+        editor.classList.remove("is-dragover");
+        const dt = e.dataTransfer;
+        if (!dt) return;
+        if (dt.files && dt.files.length > 0) {
+          for (const f of dt.files) {
+            if (f.type && f.type.startsWith("image/")) {
+              insertCompressedImage(f);
+            }
+          }
+          return;
+        }
+        const html = dt.getData("text/html") || "";
+        const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (m && m[1]) {
+          insertImageFromUrl(m[1]);
+          return;
+        }
+        const uri = (dt.getData("text/uri-list") || dt.getData("text/plain") || "").trim();
+        if (/^(https?:\/\/|data:image\/)/i.test(uri)) {
+          insertImageFromUrl(uri);
         }
       });
       editor.addEventListener("paste", (e) => {
