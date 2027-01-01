@@ -2541,6 +2541,7 @@ body.is-eid .ramadan-badge-pill {
 }
 
 .stats-bar-track {
+  position: relative;
   width: 100%;
   max-width: 34px;
   height: 118px;
@@ -2548,14 +2549,18 @@ body.is-eid .ramadan-badge-pill {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  display: flex;
-  align-items: flex-end;
+  display: block;
   overflow: hidden;
   padding: 2px;
 }
 
 .stats-bar-fill {
-  width: 100%;
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  width: auto;
+  max-height: calc(100% - 4px);
   border-radius: 6px;
   background: linear-gradient(180deg, var(--accent), rgba(82, 183, 136, 0.55));
   transition: height 0.25s ease;
