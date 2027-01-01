@@ -3515,7 +3515,15 @@
   }
 
   function computeCompositeScore(t) {
-    return (t.prayers * 4) + ((t.taraweeh || 0) * 4) + (t.adhkar * 3) + (t.wird * 5) + (t.todosDone * 3) + Math.round(t.focusMins / 15) + Math.round(t.tasbeeh / 33);
+    if (!t || typeof t !== "object") return 0;
+    const prayers = Number(t.prayers || 0) || 0;
+    const taraweeh = Number(t.taraweeh || 0) || 0;
+    const adhkar = Number(t.adhkar || 0) || 0;
+    const wird = Number(t.wird || 0) || 0;
+    const todosDone = Number(t.todosDone || 0) || 0;
+    const focusMins = Number(t.focusMins || 0) || 0;
+    const tasbeeh = Number(t.tasbeeh || 0) || 0;
+    return (prayers * 4) + (taraweeh * 4) + (adhkar * 3) + (wird * 5) + (todosDone * 3) + Math.round(focusMins / 15) + Math.round(tasbeeh / 33);
   }
 
   function renderStatsPage() {
