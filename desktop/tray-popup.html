@@ -57,6 +57,7 @@
       border: 1px solid var(--border-strong);
       border-radius: 12px;
       padding: 10px 12px;
+      height: 100%;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -100,10 +101,19 @@
       width: 100%;
     }
 
+    @keyframes popupPaneFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .popup-pane {
       display: flex;
       flex-direction: column;
       gap: 6px;
+    }
+
+    .popup-pane:not(.hidden) {
+      animation: popupPaneFade 0.16s ease-out;
     }
 
     .popup-pane.hidden {
