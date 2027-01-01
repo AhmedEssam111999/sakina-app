@@ -3211,18 +3211,19 @@ body.is-eid .ramadan-badge-pill {
   align-items: flex-end;
   justify-content: space-between;
   gap: 6px;
-  height: 135px;
-  padding-top: 6px;
+  height: auto;
+  min-height: 138px;
+  padding: 6px 0 4px;
 }
 
 .stats-bar-col {
   flex: 1;
   min-width: 0;
-  height: 100%;
+  height: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .stats-bar-track {
@@ -3261,12 +3262,14 @@ body.is-eid .ramadan-badge-pill {
 }
 
 .stats-bar-lbl {
-  font-size: 0.68rem;
+  font-size: 0.64rem;
+  line-height: 1.35;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  text-align: center;
 }
 
 .stats-bar-col.is-current .stats-bar-lbl {
