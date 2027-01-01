@@ -272,6 +272,7 @@ button, input, select {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-width: 0;
 }
 
 /* Deep Focus Mode */
@@ -378,6 +379,8 @@ body.timer-fullscreen .timer-sub-hint {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Desktop App Blocker */
@@ -603,7 +606,9 @@ body.timer-fullscreen .timer-sub-hint {
   gap: 10px;
   padding: 8px 12px;
   margin: 0 auto 12px;
-  max-width: 92%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   border-radius: 12px;
   background: var(--accent-soft);
   border: 1px solid rgba(82, 183, 136, 0.35);
