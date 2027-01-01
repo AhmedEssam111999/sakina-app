@@ -2500,7 +2500,15 @@
       actions.appendChild(pill);
 
       footer.append(virtue, actions);
-      card.append(p, footer);
+      const enTrans = (isEn() && I18N.ADHKAR_TEXT_EN && I18N.ADHKAR_TEXT_EN[item.id]) || "";
+      if (enTrans) {
+        const transP = document.createElement("p");
+        transP.className = "dhikr-translation";
+        transP.textContent = enTrans;
+        card.append(p, transP, footer);
+      } else {
+        card.append(p, footer);
+      }
 
       const increment = () => {
         const val = state.adhkarCounts[item.id] || 0;

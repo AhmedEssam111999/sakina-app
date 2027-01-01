@@ -1638,6 +1638,15 @@ body.timer-fullscreen .timer-sub-hint {
   opacity: 0.78;
 }
 
+.dhikr-translation {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  margin: -2px 0 10px;
+  color: var(--text-muted);
+  direction: ltr;
+  text-align: left;
+}
+
 .dhikr-footer {
   display: flex;
   align-items: center;
