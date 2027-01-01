@@ -496,13 +496,14 @@
   }
 
   let lastSentHeight = 0;
-  function syncWindowHeight() {
+  function syncWindowHeight(forceMeasure = false) {
     if (!window.sakinaPopup || typeof window.sakinaPopup.resizeHeight !== "function") return;
+    if (lastSentHeight > 0 && !forceMeasure) return;
     requestAnimationFrame(() => {
       const shell = document.querySelector(".popup-shell");
       if (!shell || !elPanesWrap || !elPanePrayers || !elPaneTasbeeh) return;
 
-      // Measure both panes so the popup keeps ONE consistent height (the larger of the two)
+      // Measure both panes once so the popup keeps ONE consistent height without flickering
       const prevPrayersHidden = elPanePrayers.classList.contains("hidden");
       const prevTasbeehHidden = elPaneTasbeeh.classList.contains("hidden");
       elPanePrayers.classList.remove("hidden");
@@ -827,7 +828,6 @@
           const timings = getTimings(state);
           updateCountdown(timings);
           updateQuranPlayerUI(state);
-          syncWindowHeight();
         }
       });
     }

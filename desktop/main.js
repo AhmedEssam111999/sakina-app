@@ -318,7 +318,9 @@ function createSystemTray() {
       }
       y = Math.max(area.y + 8, Math.min(y, area.y + area.height - targetHeight - 8));
 
-      trayPopupWindow.setBounds({ x, y, width: 375, height: targetHeight }, false);
+      if (winBounds.x !== x || winBounds.y !== y || winBounds.width !== 375 || winBounds.height !== targetHeight) {
+        trayPopupWindow.setBounds({ x, y, width: 375, height: targetHeight }, false);
+      }
     };
 
     const toggleTrayPopup = () => {
