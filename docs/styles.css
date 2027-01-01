@@ -3526,3 +3526,127 @@ html[dir="ltr"] .mushaf-bismillah,
 html[dir="ltr"] .dhikr-text {
   direction: rtl;
 }
+
+/* Qibla Compass Modal */
+.qibla-modal-card {
+  max-width: 340px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.qibla-modal-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: start;
+}
+
+.qibla-modal-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.qibla-compass-stage {
+  position: relative;
+  width: 224px;
+  height: 236px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.qibla-top-pointer {
+  font-size: 1rem;
+  color: var(--gold);
+  line-height: 1;
+  margin-bottom: 4px;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.qibla-compass-stage.is-aligned .qibla-top-pointer {
+  color: var(--accent);
+  transform: scale(1.2);
+}
+
+.qibla-dial {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: radial-gradient(circle at center, rgba(82, 183, 136, 0.12), var(--surface-alt) 72%);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qibla-compass-stage.is-aligned .qibla-dial {
+  border-color: var(--accent);
+  box-shadow: 0 0 24px rgba(82, 183, 136, 0.28);
+}
+
+.qibla-cardinal {
+  position: absolute;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.qibla-cardinal.q-n { top: 8px; left: 50%; transform: translateX(-50%); color: #e07a5f; }
+.qibla-cardinal.q-s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.qibla-cardinal.q-e { right: 10px; top: 50%; transform: translateY(-50%); }
+.qibla-cardinal.q-w { left: 10px; top: 50%; transform: translateY(-50%); }
+
+.qibla-kaaba-arm {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.qibla-kaaba-badge {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.2);
+  border: 1.5px solid var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.qibla-status-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.qibla-status-pill.is-aligned {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.qibla-angle-readout {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.qibla-hint-text {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}

@@ -74,7 +74,9 @@
     "lbl-welcome-lang": "Language:",
     "lbl-welcome-city": "Your Prayer City:",
     "btn-welcome-start": "Bismillah — Get Started",
-    "welcome-sadaqah-note": "Completely free with zero ads • Keep us in your sincere prayers"
+    "welcome-sadaqah-note": "Completely free with zero ads • Keep us in your sincere prayers",
+    "qibla-title": "Qibla Compass",
+    "qibla-hint-text": "For best accuracy, wave phone in a figure-8 away from metal"
   };
 
   const ID_PLACEHOLDER_EN = {
@@ -93,6 +95,7 @@
     "btn-theme": "Switch theme (Dark / Light)",
     "btn-lang": "التبديل للعربية",
     "btn-detect-location": "Auto-detect my location",
+    "btn-open-qibla": "Qibla Compass",
     "btn-custom-city-toggle": "Search any city worldwide",
     "btn-refresh-prayers": "Refresh prayer times"
   };

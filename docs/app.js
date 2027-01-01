@@ -294,6 +294,7 @@
     // Worship
     selectCity: $("select-city"),
     btnDetectLocation: $("btn-detect-location"),
+    btnOpenQibla: $("btn-open-qibla"),
     btnRefreshPrayers: $("btn-refresh-prayers"),
     cityCustomForm: $("city-custom-form"),
     inputCustomCity: $("input-custom-city"),
@@ -2291,12 +2292,16 @@
       const json = await res.json();
       const timings = json.data.timings;
       const hijri = json.data.date.hijri;
+      const meta = json.data.meta || {};
       const hijriLabel = formatHijriHeader(hijri, locLabel);
 
       state.prayerCache = {
         date: today,
         city: state.city,
         locationLabel: locLabel,
+        coords: (typeof meta.latitude === "number" && typeof meta.longitude === "number")
+          ? { lat: meta.latitude, lng: meta.longitude }
+          : (state.prayerCache && state.prayerCache.coords) || null,
         timings,
         hijriLabel,
         hijriData: hijri,
@@ -4256,6 +4261,144 @@
     }
     window.addEventListener("resize", sync);
     setTimeout(sync, 60);
+  }
+
+  // ---------------------------
+  // Qibla Compass
+  // ---------------------------
+  const PRESET_CITY_COORDS = {
+    "Cairo,Egypt": { lat: 30.0444, lng: 31.2357 },
+    "Alexandria,Egypt": { lat: 31.2001, lng: 29.9187 },
+    "Giza,Egypt": { lat: 30.0131, lng: 31.2089 },
+    "Mansoura,Egypt": { lat: 31.0409, lng: 31.3785 },
+    "Tanta,Egypt": { lat: 30.7865, lng: 31.0004 },
+    "Asyut,Egypt": { lat: 27.1809, lng: 31.1837 },
+    "Makkah,Saudi Arabia": { lat: 21.3891, lng: 39.8579 },
+    "Madinah,Saudi Arabia": { lat: 24.5247, lng: 39.5692 },
+    "Riyadh,Saudi Arabia": { lat: 24.7136, lng: 46.6753 },
+    "Jeddah,Saudi Arabia": { lat: 21.4858, lng: 39.1925 },
+    "Dubai,United Arab Emirates": { lat: 25.2048, lng: 55.2708 },
+    "Doha,Qatar": { lat: 25.2854, lng: 51.5310 },
+    "Kuwait,Kuwait": { lat: 29.3759, lng: 47.9774 },
+    "Amman,Jordan": { lat: 31.9454, lng: 35.9284 },
+    "Casablanca,Morocco": { lat: 33.5731, lng: -7.5898 },
+    "Istanbul,Turkey": { lat: 41.0082, lng: 28.9784 },
+    "London,United Kingdom": { lat: 51.5074, lng: -0.1278 },
+    "Paris,France": { lat: 48.8566, lng: 2.3522 },
+    "Berlin,Germany": { lat: 52.5200, lng: 13.4050 },
+    "New York,United States": { lat: 40.7128, lng: -74.0060 },
+    "Toronto,Canada": { lat: 43.6532, lng: -79.3832 },
+    "Kuala Lumpur,Malaysia": { lat: 3.1390, lng: 101.6869 },
+    "Jakarta,Indonesia": { lat: -6.2088, lng: 106.8456 }
+  };
+
+  function computeQiblaBearing(lat, lng) {
+    const kLat = (21.422487 * Math.PI) / 180;
+    const kLng = (39.826206 * Math.PI) / 180;
+    const uLat = (lat * Math.PI) / 180;
+    const uLng = (lng * Math.PI) / 180;
+    const dLng = kLng - uLng;
+    const y = Math.sin(dLng);
+    const x = Math.cos(uLat) * Math.tan(kLat) - Math.sin(uLat) * Math.cos(dLng);
+    return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  }
+
+  let activeQiblaBearing = 136;
+  let webCompassHandler = null;
+
+  function updateCompassHeading(headingDeg) {
+    const dial = $("qibla-dial");
+    const arm = $("qibla-kaaba-arm");
+    const stage = document.querySelector(".qibla-compass-stage");
+    const statusPill = $("qibla-status-pill");
+    if (!dial || !arm || !stage || !statusPill) return;
+
+    arm.style.transform = `rotate(${activeQiblaBearing.toFixed(1)}deg)`;
+    dial.style.transform = `rotate(${(-headingDeg).toFixed(1)}deg)`;
+
+    let diff = Math.abs(((activeQiblaBearing - headingDeg + 540) % 360) - 180);
+    const aligned = diff <= 10;
+    stage.classList.toggle("is-aligned", aligned);
+    statusPill.classList.toggle("is-aligned", aligned);
+    statusPill.textContent = aligned
+      ? tr("✓ أنت باتجاه القبلة الآن", "✓ Facing Qibla")
+      : tr("أدِر الهاتف حتى تطابق 🕋 السهم العلوي", "Rotate phone until 🕋 aligns with ▲");
+  }
+
+  async function openQiblaModal() {
+    const modal = $("qibla-modal");
+    const locEl = $("qibla-location-label");
+    const readout = $("qibla-angle-readout");
+    if (!modal) return;
+
+    let coords = (state.prayerCache && state.prayerCache.coords) || PRESET_CITY_COORDS[state.city] || null;
+    if (!coords && state.city === "auto") {
+      try {
+        const loc = await resolveAutoLocation();
+        coords = { lat: loc.lat, lng: loc.lng };
+      } catch {
+        // fallback below
+      }
+    }
+    if (!coords) coords = { lat: 30.0444, lng: 31.2357 };
+
+    activeQiblaBearing = computeQiblaBearing(coords.lat, coords.lng);
+    const bearingInt = Math.round(activeQiblaBearing);
+    if (locEl) {
+      const cityLbl = (state.prayerCache && state.prayerCache.locationLabel) ||
+        (el.selectCity && el.selectCity.options[el.selectCity.selectedIndex] ? el.selectCity.options[el.selectCity.selectedIndex].textContent : state.city);
+      locEl.textContent = cityLbl;
+    }
+    if (readout) {
+      readout.textContent = tr(`زاوية القبلة: ${toArabicDigits(bearingInt)}°`, `Qibla Bearing: ${bearingInt}°`);
+    }
+
+    updateCompassHeading(0);
+    modal.classList.remove("hidden");
+
+    window.onSakinaCompassHeading = (deg) => {
+      if (!modal.classList.contains("hidden")) updateCompassHeading(Number(deg) || 0);
+    };
+
+    if (window.SakinaAndroid && typeof window.SakinaAndroid.startCompass === "function") {
+      window.SakinaAndroid.startCompass();
+    } else if ("DeviceOrientationEvent" in window) {
+      webCompassHandler = (ev) => {
+        const h = typeof ev.webkitCompassHeading === "number"
+          ? ev.webkitCompassHeading
+          : (typeof ev.alpha === "number" ? (360 - ev.alpha) % 360 : null);
+        if (h !== null && !modal.classList.contains("hidden")) updateCompassHeading(h);
+      };
+      window.addEventListener("deviceorientationabsolute", webCompassHandler, true);
+      window.addEventListener("deviceorientation", webCompassHandler, true);
+    }
+  }
+
+  function closeQiblaModal() {
+    const modal = $("qibla-modal");
+    if (modal) modal.classList.add("hidden");
+    if (window.SakinaAndroid && typeof window.SakinaAndroid.stopCompass === "function") {
+      window.SakinaAndroid.stopCompass();
+    }
+    if (webCompassHandler) {
+      window.removeEventListener("deviceorientationabsolute", webCompassHandler, true);
+      window.removeEventListener("deviceorientation", webCompassHandler, true);
+      webCompassHandler = null;
+    }
+  }
+
+  if (el.btnOpenQibla) {
+    el.btnOpenQibla.addEventListener("click", openQiblaModal);
+  }
+  const btnCloseQibla = $("btn-close-qibla");
+  if (btnCloseQibla) {
+    btnCloseQibla.addEventListener("click", closeQiblaModal);
+  }
+  const qiblaModalEl = $("qibla-modal");
+  if (qiblaModalEl) {
+    qiblaModalEl.addEventListener("click", (e) => {
+      if (e.target === qiblaModalEl) closeQiblaModal();
+    });
   }
 
   init();
