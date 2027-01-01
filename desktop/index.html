@@ -125,11 +125,11 @@
     <main class="page active" id="page-study">
       <div class="study-view-switcher" id="study-view-switcher" role="tablist">
         <button class="study-view-pill active" id="btn-study-view-focus" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           <span id="lbl-study-view-focus">جلسة التركيز والمهام</span>
         </button>
         <button class="study-view-pill" id="btn-study-view-notes" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
           <span id="lbl-study-view-notes">دفتر المذاكرة والمجلدات</span>
         </button>
       </div>
@@ -451,6 +451,7 @@
                 <button class="ghost-btn small" type="button" data-note-cmd="list" title="قائمة">•</button>
                 <button class="ghost-btn small" type="button" data-note-cmd="highlight" title="تمييز">🖍</button>
                 <button class="ghost-btn small" type="button" id="btn-note-img" title="إدراج صورة">🖼 صورة</button>
+                <button class="ghost-btn small notes-ai-trigger" type="button" id="btn-note-ai" title="مساعد المذاكرة Gemini AI">✨ Gemini</button>
                 <input type="file" id="input-note-img" accept="image/*" class="hidden" />
               </div>
               <div class="notes-toolbar-group">
@@ -476,12 +477,40 @@
               </div>
             </div>
 
+            <div class="notes-ai-panel hidden" id="notes-ai-panel">
+              <div class="notes-ai-head">
+                <strong id="notes-ai-title">✨ مساعد المذاكرة (Gemini AI)</strong>
+                <button class="ghost-btn small" type="button" id="btn-note-ai-key">🔑 مفتاح API</button>
+              </div>
+              <div class="notes-ai-key-row hidden" id="notes-ai-key-row">
+                <input type="password" class="notes-search-input" id="input-gemini-key" placeholder="الصق مفتاح Google Gemini المجاني..." autocomplete="off" />
+                <button class="primary-btn small" type="button" id="btn-save-gemini-key">حفظ</button>
+                <a class="ghost-btn small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">احصل على مفتاح مجاني ↗</a>
+              </div>
+              <div class="notes-ai-actions">
+                <button class="ghost-btn small" type="button" data-ai-action="summarize" id="btn-ai-summarize">📝 لخّص الصفحة</button>
+                <button class="ghost-btn small" type="button" data-ai-action="explain" id="btn-ai-explain">💡 اشرح ببساطة</button>
+                <button class="ghost-btn small" type="button" data-ai-action="quiz" id="btn-ai-quiz">❓ اعمل كويز</button>
+              </div>
+              <form class="notes-ai-prompt-row" id="notes-ai-form">
+                <input type="text" class="notes-search-input" id="input-ai-prompt" placeholder="اسأل Gemini عن أي حاجة في الصفحة أو الصور..." autocomplete="off" />
+                <button class="primary-btn small" type="submit" id="btn-ai-send">اسأل</button>
+              </form>
+              <div class="notes-ai-output hidden" id="notes-ai-output">
+                <div class="notes-ai-result" id="notes-ai-result"></div>
+                <button class="ghost-btn small" type="button" id="btn-ai-insert">↓ إدراج في الصفحة</button>
+              </div>
+            </div>
+
             <div class="notes-paper-surface" id="notes-paper-surface" data-paper="ruled" data-tone="cream" data-font="tajawal">
               <div class="notes-paper-head">
                 <input type="text" class="notes-editor-title" id="notes-editor-title" placeholder="عنوان الصفحة..." />
                 <span class="notes-save-status" id="notes-save-status"></span>
               </div>
-              <div class="notes-editor-body" id="notes-editor-body" contenteditable="true"></div>
+              <div class="notes-paper-canvas">
+                <div class="notes-editor-body" id="notes-editor-body" contenteditable="true"></div>
+                <div class="notes-floating-layer" id="notes-floating-layer"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -655,6 +684,7 @@
                 <button class="ghost-btn small" type="button" data-note-cmd="list" title="قائمة">•</button>
                 <button class="ghost-btn small" type="button" data-note-cmd="highlight" title="تمييز">🖍</button>
                 <button class="ghost-btn small" type="button" id="btn-note-img" title="إدراج صورة">🖼 صورة</button>
+                <button class="ghost-btn small notes-ai-trigger" type="button" id="btn-note-ai" title="مساعد المذاكرة Gemini AI">✨ Gemini</button>
                 <input type="file" id="input-note-img" accept="image/*" class="hidden" />
               </div>
               <div class="notes-toolbar-group">
@@ -680,12 +710,40 @@
               </div>
             </div>
 
+            <div class="notes-ai-panel hidden" id="notes-ai-panel">
+              <div class="notes-ai-head">
+                <strong id="notes-ai-title">✨ مساعد المذاكرة (Gemini AI)</strong>
+                <button class="ghost-btn small" type="button" id="btn-note-ai-key">🔑 مفتاح API</button>
+              </div>
+              <div class="notes-ai-key-row hidden" id="notes-ai-key-row">
+                <input type="password" class="notes-search-input" id="input-gemini-key" placeholder="الصق مفتاح Google Gemini المجاني..." autocomplete="off" />
+                <button class="primary-btn small" type="button" id="btn-save-gemini-key">حفظ</button>
+                <a class="ghost-btn small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">احصل على مفتاح مجاني ↗</a>
+              </div>
+              <div class="notes-ai-actions">
+                <button class="ghost-btn small" type="button" data-ai-action="summarize" id="btn-ai-summarize">📝 لخّص الصفحة</button>
+                <button class="ghost-btn small" type="button" data-ai-action="explain" id="btn-ai-explain">💡 اشرح ببساطة</button>
+                <button class="ghost-btn small" type="button" data-ai-action="quiz" id="btn-ai-quiz">❓ اعمل كويز</button>
+              </div>
+              <form class="notes-ai-prompt-row" id="notes-ai-form">
+                <input type="text" class="notes-search-input" id="input-ai-prompt" placeholder="اسأل Gemini عن أي حاجة في الصفحة أو الصور..." autocomplete="off" />
+                <button class="primary-btn small" type="submit" id="btn-ai-send">اسأل</button>
+              </form>
+              <div class="notes-ai-output hidden" id="notes-ai-output">
+                <div class="notes-ai-result" id="notes-ai-result"></div>
+                <button class="ghost-btn small" type="button" id="btn-ai-insert">↓ إدراج في الصفحة</button>
+              </div>
+            </div>
+
             <div class="notes-paper-surface" id="notes-paper-surface" data-paper="ruled" data-tone="cream" data-font="tajawal">
               <div class="notes-paper-head">
                 <input type="text" class="notes-editor-title" id="notes-editor-title" placeholder="عنوان الصفحة..." />
                 <span class="notes-save-status" id="notes-save-status"></span>
               </div>
-              <div class="notes-editor-body" id="notes-editor-body" contenteditable="true"></div>
+              <div class="notes-paper-canvas">
+                <div class="notes-editor-body" id="notes-editor-body" contenteditable="true"></div>
+                <div class="notes-floating-layer" id="notes-floating-layer"></div>
+              </div>
             </div>
           </div>
         </div>

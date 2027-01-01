@@ -319,8 +319,86 @@
       editor.contentEditable = "true";
       editor.innerHTML = note.contentHtml || "";
     }
+    renderFloatingImages(note);
     applyPaperAppearance(note);
     setSaveStatus(tr("محفوظ ✓", "Saved ✓"));
+  }
+
+  function renderFloatingImages(note) {
+    const layer = $("notes-floating-layer");
+    if (!layer) return;
+    layer.innerHTML = "";
+    const imgs = (note && Array.isArray(note.floatingImages)) ? note.floatingImages : [];
+    imgs.forEach((item) => {
+      const box = document.createElement("div");
+      box.className = "note-float-img";
+      box.style.left = `${Number(item.x || 24)}px`;
+      box.style.top = `${Number(item.y || 24)}px`;
+      box.style.width = `${Number(item.w || 220)}px`;
+      box.innerHTML = `
+        <img src="${item.src}" alt="note-image" draggable="false" />
+        <button type="button" class="note-float-del" title="${tr("حذف الصورة", "Remove image")}">×</button>
+        <span class="note-float-resize" title="${tr("اسحب لتغيير الحجم", "Drag to resize")}">↘</span>
+      `;
+
+      box.querySelector(".note-float-del").addEventListener("click", (e) => {
+        e.stopPropagation();
+        note.floatingImages = (note.floatingImages || []).filter((x) => x.id !== item.id);
+        renderFloatingImages(note);
+        scheduleSave();
+      });
+
+      const resizeHandle = box.querySelector(".note-float-resize");
+      resizeHandle.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        box.classList.add("is-selected");
+        const startX = e.clientX;
+        const startW = Number(item.w || box.offsetWidth || 220);
+        const onMove = (ev) => {
+          const nextW = Math.max(80, Math.min(680, startW + (ev.clientX - startX)));
+          item.w = Math.round(nextW);
+          box.style.width = `${item.w}px`;
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          scheduleSave();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      box.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".note-float-del") || e.target.closest(".note-float-resize")) return;
+        e.preventDefault();
+        layer.querySelectorAll(".note-float-img.is-selected").forEach((el) => {
+          if (el !== box) el.classList.remove("is-selected");
+        });
+        box.classList.add("is-selected");
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const origX = Number(item.x || 24);
+        const origY = Number(item.y || 24);
+        const onMove = (ev) => {
+          const maxW = Math.max(40, layer.clientWidth - box.offsetWidth);
+          const maxH = Math.max(40, layer.clientHeight - 40);
+          item.x = Math.max(0, Math.min(maxW, Math.round(origX + (ev.clientX - startX))));
+          item.y = Math.max(0, Math.min(maxH, Math.round(origY + (ev.clientY - startY))));
+          box.style.left = `${item.x}px`;
+          box.style.top = `${item.y}px`;
+        };
+        const onUp = () => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          scheduleSave();
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+
+      layer.appendChild(box);
+    });
   }
 
   function flushPendingSave() {
@@ -407,30 +485,18 @@
   }
 
   function appendImageElement(src) {
-    const editor = $("notes-editor-body");
-    if (!editor || !src) return;
-    const wrap = document.createElement("div");
-    wrap.className = "note-img-wrap";
-    wrap.dataset.align = "center";
-    wrap.contentEditable = "false";
-    wrap.innerHTML = `
-      <div class="note-img-controls">
-        <div class="note-img-bar">
-          <button type="button" class="note-img-ctrl-btn" data-img-w="35%">35%</button>
-          <button type="button" class="note-img-ctrl-btn" data-img-w="65%">65%</button>
-          <button type="button" class="note-img-ctrl-btn" data-img-w="100%">100%</button>
-          <button type="button" class="note-img-ctrl-btn" data-img-align="right">⇥</button>
-          <button type="button" class="note-img-ctrl-btn" data-img-align="center">↔</button>
-          <button type="button" class="note-img-ctrl-btn" data-img-align="left">⇤</button>
-        </div>
-        <button type="button" class="note-img-remove" title="${tr("حذف الصورة", "Remove image")}">×</button>
-      </div>
-      <img src="${src}" alt="note-image" />
-    `;
-    editor.appendChild(wrap);
-    const p = document.createElement("p");
-    p.innerHTML = "<br>";
-    editor.appendChild(p);
+    const note = notesCache.find((n) => n.id === activeNoteId);
+    if (!note || !src) return;
+    if (!Array.isArray(note.floatingImages)) note.floatingImages = [];
+    const offset = (note.floatingImages.length % 5) * 26;
+    note.floatingImages.push({
+      id: "img_" + uid(),
+      src,
+      x: 24 + offset,
+      y: 24 + offset,
+      w: 220
+    });
+    renderFloatingImages(note);
     scheduleSave();
   }
 
@@ -477,6 +543,18 @@
     setTxt("btn-back-folders", "← المجلدات", "← Folders");
     setTxt("btn-new-note", "+ صفحة جديدة", "+ New Page");
     setTxt("btn-note-img", "🖼 صورة", "🖼 Image");
+    setTxt("notes-ai-title", "✨ مساعد المذاكرة (Gemini AI)", "✨ Study Assistant (Gemini AI)");
+    setTxt("btn-note-ai-key", "🔑 مفتاح API", "🔑 API Key");
+    setTxt("btn-save-gemini-key", "حفظ", "Save");
+    setTxt("btn-ai-summarize", "📝 لخّص الصفحة", "📝 Summarize");
+    setTxt("btn-ai-explain", "💡 اشرح ببساطة", "💡 Explain Simply");
+    setTxt("btn-ai-quiz", "❓ اعمل كويز", "❓ Quiz Me");
+    setTxt("btn-ai-send", "اسأل", "Ask");
+    setTxt("btn-ai-insert", "↓ إدراج في الصفحة", "↓ Insert into Note");
+    const aiInp = $("input-ai-prompt");
+    if (aiInp) aiInp.placeholder = tr("اسأل Gemini عن أي حاجة في الصفحة أو الصور...", "Ask Gemini anything about this note...");
+    const keyInp = $("input-gemini-key");
+    if (keyInp) keyInp.placeholder = tr("الصق مفتاح Google Gemini المجاني...", "Paste your free Google Gemini API key...");
 
     const folderInp = $("input-new-folder-name");
     if (folderInp) folderInp.placeholder = tr("اسم المجلد الجديد (مثل: كيمياء، أحياء)...", "New folder name (e.g. Chemistry)...");
@@ -707,6 +785,130 @@
         const f = imgInput.files && imgInput.files[0];
         if (f) insertCompressedImage(f);
         imgInput.value = "";
+      });
+    }
+
+    // Google Gemini AI Study Assistant (BYOK)
+    const GEMINI_KEY_STORAGE = "sakina_gemini_key";
+    const btnAiToggle = $("btn-note-ai");
+    const aiPanel = $("notes-ai-panel");
+    const btnAiKeyToggle = $("btn-note-ai-key");
+    const aiKeyRow = $("notes-ai-key-row");
+    const inputGeminiKey = $("input-gemini-key");
+    const btnSaveGeminiKey = $("btn-save-gemini-key");
+    const aiForm = $("notes-ai-form");
+    const inputAiPrompt = $("input-ai-prompt");
+    const aiOutput = $("notes-ai-output");
+    const aiResult = $("notes-ai-result");
+    const btnAiInsert = $("btn-ai-insert");
+
+    if (btnAiToggle && aiPanel) {
+      btnAiToggle.addEventListener("click", () => {
+        const hidden = aiPanel.classList.toggle("hidden");
+        if (!hidden && aiKeyRow) {
+          const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+          if (!savedKey) aiKeyRow.classList.remove("hidden");
+        }
+      });
+    }
+    if (btnAiKeyToggle && aiKeyRow) {
+      btnAiKeyToggle.addEventListener("click", () => {
+        const hidden = aiKeyRow.classList.toggle("hidden");
+        if (!hidden && inputGeminiKey) {
+          inputGeminiKey.value = localStorage.getItem(GEMINI_KEY_STORAGE) || "";
+          inputGeminiKey.focus();
+        }
+      });
+    }
+    if (btnSaveGeminiKey && inputGeminiKey && aiKeyRow) {
+      btnSaveGeminiKey.addEventListener("click", () => {
+        const k = inputGeminiKey.value.trim();
+        if (!k) return;
+        localStorage.setItem(GEMINI_KEY_STORAGE, k);
+        aiKeyRow.classList.add("hidden");
+        if (aiResult && aiOutput) {
+          aiOutput.classList.remove("hidden");
+          aiResult.textContent = tr("✓ تم حفظ مفتاح Gemini على جهازك بنجاح.", "✓ Gemini API key saved locally.");
+        }
+      });
+    }
+
+    async function askGemini(instruction) {
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+      if (!apiKey) {
+        if (aiKeyRow) aiKeyRow.classList.remove("hidden");
+        if (inputGeminiKey) inputGeminiKey.focus();
+        return;
+      }
+      const note = notesCache.find((n) => n.id === activeNoteId);
+      const title = (note && note.title) || "";
+      const plainText = (editor ? editor.innerText : "").trim();
+      if (!aiOutput || !aiResult) return;
+
+      aiOutput.classList.remove("hidden");
+      aiResult.textContent = tr("⏳ جاري التفكير...", "⏳ Thinking...");
+
+      const parts = [{
+        text: `${instruction}\n\nNote Title: ${title}\nNote Content:\n${plainText || "(empty)"}`
+      }];
+      const imgs = (note && Array.isArray(note.floatingImages)) ? note.floatingImages.slice(0, 2) : [];
+      imgs.forEach((im) => {
+        const m = String(im.src || "").match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (m) {
+          parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
+        }
+      });
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }] })
+          }
+        );
+        const json = await res.json();
+        if (!res.ok) {
+          throw new Error((json && json.error && json.error.message) || "API error");
+        }
+        const reply = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n").trim();
+        aiResult.textContent = reply || tr("لم يتم استلام رد.", "No response returned.");
+      } catch (err) {
+        aiResult.textContent = `${tr("تعذر الاتصال بـ Gemini:", "Gemini error:")} ${err.message || err}`;
+      }
+    }
+
+    document.querySelectorAll("[data-ai-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const act = btn.dataset.aiAction;
+        if (act === "summarize") {
+          askGemini(tr("لخّص هذه المذكرة في نقاط واضحة ومرتبة بالعربية:", "Summarize this study note clearly in bullet points:"));
+        } else if (act === "explain") {
+          askGemini(tr("اشرح محتوى هذه المذكرة (والصور إن وجدت) بأسلوب مبسط وواضح للطالب:", "Explain this study note (and any attached images) simply and clearly:"));
+        } else if (act === "quiz") {
+          askGemini(tr("اعمل 5 أسئلة مراجعة مع إجاباتها بناءً على هذه المذكرة:", "Create 5 practice quiz questions with answers based on this note:"));
+        }
+      });
+    });
+
+    if (aiForm && inputAiPrompt) {
+      aiForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = inputAiPrompt.value.trim();
+        if (!q) return;
+        askGemini(q);
+      });
+    }
+
+    if (btnAiInsert && aiResult && editor) {
+      btnAiInsert.addEventListener("click", () => {
+        const txt = aiResult.textContent.trim();
+        if (!txt) return;
+        const p = document.createElement("p");
+        p.textContent = txt;
+        editor.appendChild(p);
+        scheduleSave();
       });
     }
   }
