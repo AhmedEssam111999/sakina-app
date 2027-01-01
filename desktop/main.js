@@ -330,7 +330,7 @@ function createSystemTray() {
         popup.hide();
         return;
       }
-      if (Date.now() - lastPopupBlurAt < 220) {
+      if (Date.now() - lastPopupBlurAt < 450) {
         return;
       }
       const reveal = () => {
