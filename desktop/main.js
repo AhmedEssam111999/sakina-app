@@ -262,7 +262,7 @@ function createSystemTray() {
       if (trayPopupWindow && !trayPopupWindow.isDestroyed()) return trayPopupWindow;
       trayPopupWindow = new BrowserWindow({
         width: 375,
-        height: 440,
+        height: 540,
         show: false,
         frame: false,
         transparent: true,
@@ -270,6 +270,7 @@ function createSystemTray() {
         skipTaskbar: true,
         alwaysOnTop: true,
         hasShadow: false,
+        paintWhenInitiallyHidden: true,
         webPreferences: {
           preload: path.join(__dirname, "tray-popup-preload.js"),
           contextIsolation: true,
@@ -332,11 +333,23 @@ function createSystemTray() {
       if (Date.now() - lastPopupBlurAt < 220) {
         return;
       }
-      positionPopupAtTray();
-      popup.webContents.send("refresh-popup", latestLiveStatus);
-      popup.show();
-      popup.focus();
+      const reveal = () => {
+        if (!popup || popup.isDestroyed()) return;
+        positionPopupAtTray();
+        popup.webContents.send("refresh-popup", latestLiveStatus);
+        popup.show();
+        popup.focus();
+      };
+      if (popup.webContents.isLoading()) {
+        popup.webContents.once("did-finish-load", () => setTimeout(reveal, 50));
+      } else {
+        reveal();
+      }
     };
+
+    setTimeout(() => {
+      if (!isQuitting) ensureTrayPopup();
+    }, 1200);
 
     const buildTrayContextMenu = () => {
       const en = appLang === "en";
