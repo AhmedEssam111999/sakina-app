@@ -546,9 +546,10 @@
     setTxt("notes-ai-title", "✨ مساعد المذاكرة (Gemini AI)", "✨ Study Assistant (Gemini AI)");
     setTxt("btn-note-ai-key", "🔑 مفتاح API", "🔑 API Key");
     setTxt("btn-save-gemini-key", "حفظ", "Save");
+    setTxt("btn-ai-write-topic", "✍️ اكتب شرح + رسمة بالدفتر", "✍️ Write Lesson + Diagram");
     setTxt("btn-ai-summarize", "📝 لخّص الصفحة", "📝 Summarize");
     setTxt("btn-ai-explain", "💡 اشرح ببساطة", "💡 Explain Simply");
-    setTxt("btn-ai-quiz", "❓ اعمل كويز", "❓ Quiz Me");
+    setTxt("btn-ai-quiz", "❓ كويز تفاعلي", "❓ Interactive Quiz");
     setTxt("btn-ai-send", "اسأل", "Ask");
     setTxt("btn-ai-insert", "↓ إدراج في الصفحة", "↓ Insert into Note");
     const aiInp = $("input-ai-prompt");
@@ -833,7 +834,66 @@
       });
     }
 
-    async function askGemini(instruction) {
+    function renderInteractiveQuiz(questions) {
+      if (!aiResult) return;
+      aiResult.innerHTML = "";
+      const list = document.createElement("div");
+      list.className = "notes-quiz-list";
+      questions.forEach((item, qi) => {
+        const card = document.createElement("div");
+        card.className = "notes-quiz-card";
+        const qEl = document.createElement("div");
+        qEl.className = "notes-quiz-q";
+        qEl.textContent = `${qi + 1}. ${item.q || ""}`;
+        const optsWrap = document.createElement("div");
+        optsWrap.className = "notes-quiz-opts";
+        const exp = document.createElement("div");
+        exp.className = "muted-text hidden";
+        exp.style.fontSize = "0.76rem";
+        exp.textContent = item.explanation || "";
+
+        (item.options || []).forEach((optTxt, oi) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "notes-quiz-opt";
+          btn.textContent = optTxt;
+          btn.addEventListener("click", () => {
+            optsWrap.querySelectorAll("button").forEach((b, bi) => {
+              b.disabled = true;
+              if (bi === Number(item.answerIndex)) b.classList.add("is-right");
+              else if (bi === oi) b.classList.add("is-wrong");
+            });
+            if (item.explanation) exp.classList.remove("hidden");
+          });
+          optsWrap.appendChild(btn);
+        });
+        card.append(qEl, optsWrap, exp);
+        list.appendChild(card);
+      });
+      aiResult.appendChild(list);
+    }
+
+    async function callGeminiRaw(parts) {
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
+      if (!apiKey) {
+        if (aiKeyRow) aiKeyRow.classList.remove("hidden");
+        if (inputGeminiKey) inputGeminiKey.focus();
+        return null;
+      }
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts }] })
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error((json && json.error && json.error.message) || "API error");
+      return json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n").trim() || "";
+    }
+
+    async function askGemini(instruction, mode = "text") {
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
       if (!apiKey) {
         if (aiKeyRow) aiKeyRow.classList.remove("hidden");
@@ -846,7 +906,7 @@
       if (!aiOutput || !aiResult) return;
 
       aiOutput.classList.remove("hidden");
-      aiResult.textContent = tr("⏳ جاري التفكير...", "⏳ Thinking...");
+      aiResult.textContent = tr("⏳ جاري التحضير...", "⏳ Working on it...");
 
       const parts = [{
         text: `${instruction}\n\nNote Title: ${title}\nNote Content:\n${plainText || "(empty)"}`
@@ -854,25 +914,34 @@
       const imgs = (note && Array.isArray(note.floatingImages)) ? note.floatingImages.slice(0, 2) : [];
       imgs.forEach((im) => {
         const m = String(im.src || "").match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-        if (m) {
-          parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
-        }
+        if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
       });
 
       try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts }] })
+        const reply = await callGeminiRaw(parts);
+        if (reply === null) return;
+        if (mode === "quiz") {
+          const clean = reply.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+          const parsed = JSON.parse(clean);
+          if (Array.isArray(parsed)) {
+            renderInteractiveQuiz(parsed);
+            return;
           }
-        );
-        const json = await res.json();
-        if (!res.ok) {
-          throw new Error((json && json.error && json.error.message) || "API error");
+        } else if (mode === "write-topic") {
+          const clean = reply.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+          const parsed = JSON.parse(clean);
+          if (parsed && parsed.html && editor) {
+            if (parsed.title && titleIn) titleIn.value = parsed.title;
+            editor.innerHTML = (editor.innerHTML && editor.innerText.trim() ? editor.innerHTML + "<hr>" : "") + parsed.html;
+            if (parsed.svgDiagram && parsed.svgDiagram.includes("<svg")) {
+              const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(parsed.svgDiagram);
+              appendImageElement(svgUrl);
+            }
+            scheduleSave();
+            aiResult.textContent = tr("✓ تم كتابة الشرح وإضافة الرسمة التوضيحية في الصفحة!", "✓ Study lesson & visual diagram added to your page!");
+            return;
+          }
         }
-        const reply = json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n").trim();
         aiResult.textContent = reply || tr("لم يتم استلام رد.", "No response returned.");
       } catch (err) {
         aiResult.textContent = `${tr("تعذر الاتصال بـ Gemini:", "Gemini error:")} ${err.message || err}`;
@@ -882,12 +951,29 @@
     document.querySelectorAll("[data-ai-action]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const act = btn.dataset.aiAction;
-        if (act === "summarize") {
+        if (act === "write-topic") {
+          const topic = (inputAiPrompt && inputAiPrompt.value.trim()) || (titleIn && titleIn.value.trim()) || "";
+          if (!topic) {
+            if (inputAiPrompt) inputAiPrompt.focus();
+            if (aiOutput && aiResult) {
+              aiOutput.classList.remove("hidden");
+              aiResult.textContent = tr("اكتب اسم الموضوع في خانة السؤال أولاً (مثلاً: تفاعلات البنزين).", "Type a topic in the prompt box first (e.g. Benzene reactions).");
+            }
+            return;
+          }
+          askGemini(
+            `Create a well-structured study note about: "${topic}". Respond ONLY with valid JSON: {"title":"short title","html":"<h3>...</h3><ul><li><b>...</b>...</li></ul>","svgDiagram":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220'>clean educational concept diagram with dark background #131c18, rounded boxes, arrows and readable labels</svg>"}`,
+            "write-topic"
+          );
+        } else if (act === "summarize") {
           askGemini(tr("لخّص هذه المذكرة في نقاط واضحة ومرتبة بالعربية:", "Summarize this study note clearly in bullet points:"));
         } else if (act === "explain") {
           askGemini(tr("اشرح محتوى هذه المذكرة (والصور إن وجدت) بأسلوب مبسط وواضح للطالب:", "Explain this study note (and any attached images) simply and clearly:"));
         } else if (act === "quiz") {
-          askGemini(tr("اعمل 5 أسئلة مراجعة مع إجاباتها بناءً على هذه المذكرة:", "Create 5 practice quiz questions with answers based on this note:"));
+          askGemini(
+            `Create 4 multiple-choice questions based on this note. Respond ONLY with valid JSON array: [{"q":"question","options":["A","B","C","D"],"answerIndex":0,"explanation":"short why"}]`,
+            "quiz"
+          );
         }
       });
     });
