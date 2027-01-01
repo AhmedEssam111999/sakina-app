@@ -10,6 +10,7 @@ let mainWindow = null;
 let tray = null;
 let trayPopupWindow = null;
 let lastPopupBlurAt = 0;
+let appLang = "ar";
 let latestLiveStatus = {
   timerRunning: false,
   timerMode: "focus",
@@ -335,27 +336,46 @@ function createSystemTray() {
       popup.focus();
     };
 
-    const contextMenu = Menu.buildFromTemplate([
-      { label: "فتح سكينة", click: showApp },
-      { type: "separator" },
-      { label: "بدء جلسة تركيز", click: () => sendTrayAction("start-focus") },
-      { label: "فتح الصلاة والأذكار", click: () => sendTrayAction("open-worship") },
-      { label: "فتح المصحف", click: () => sendTrayAction("open-quran") },
-      { type: "separator" },
-      {
-        label: "خروج نهائي",
-        click: () => {
-          if (isSessionLocked) {
-            showApp();
-            mainWindow.webContents.send("close-blocked");
-            return;
+    const buildTrayContextMenu = () => {
+      const en = appLang === "en";
+      return Menu.buildFromTemplate([
+        { label: en ? "Open Sakina" : "فتح سكينة", click: showApp },
+        { type: "separator" },
+        { label: en ? "Start Focus Session" : "بدء جلسة تركيز", click: () => sendTrayAction("start-focus") },
+        { label: en ? "Open Worship & Adhkar" : "فتح الصلاة والأذكار", click: () => sendTrayAction("open-worship") },
+        { label: en ? "Open Holy Quran" : "فتح المصحف", click: () => sendTrayAction("open-quran") },
+        { type: "separator" },
+        {
+          label: en ? "Quit" : "خروج نهائي",
+          click: () => {
+            if (isSessionLocked) {
+              showApp();
+              mainWindow.webContents.send("close-blocked");
+              return;
+            }
+            isQuitting = true;
+            app.quit();
           }
-          isQuitting = true;
-          app.quit();
         }
+      ]);
+    };
+
+    const refreshTrayLocale = () => {
+      if (!tray) return;
+      const en = appLang === "en";
+      tray.setToolTip(en ? "Sakina — Focus & Dhikr (running for Adhan alerts)" : "سكينة — تركيز وذكر (شغال في الخلفية لتنبيهات الأذان)");
+      tray.setContextMenu(buildTrayContextMenu());
+      if (trayPopupWindow && !trayPopupWindow.isDestroyed()) {
+        trayPopupWindow.webContents.send("refresh-popup", latestLiveStatus);
       }
-    ]);
-    tray.setContextMenu(contextMenu);
+    };
+
+    refreshTrayLocale();
+    ipcMain.removeAllListeners("set-language");
+    ipcMain.on("set-language", (_e, lang) => {
+      appLang = lang === "en" ? "en" : "ar";
+      refreshTrayLocale();
+    });
     tray.on("click", toggleTrayPopup);
     tray.on("double-click", showApp);
 
@@ -747,7 +767,7 @@ if (!gotLock) {
     try {
       if (Notification.isSupported()) {
         const n = new Notification({
-          title: title || "سكينة",
+          title: title || (appLang === "en" ? "Sakina" : "سكينة"),
           body: body || "",
           icon: path.join(__dirname, "icon.png")
         });

@@ -792,11 +792,11 @@
 
     <div class="next-card">
       <div>
-        <span class="next-label">الصلاة القادمة</span>
+        <span class="next-label" id="lbl-next-prayer">الصلاة القادمة</span>
         <span class="next-name" id="popup-next-name">—</span>
       </div>
       <div>
-        <span class="next-label" style="text-align:left">المتبقي</span>
+        <span class="next-label" id="lbl-time-left" style="text-align:left">المتبقي</span>
         <div class="next-countdown" id="popup-countdown">--:--:--</div>
       </div>
     </div>
@@ -816,7 +816,7 @@
 
     <button class="kahf-quick-btn hidden" id="btn-popup-kahf" type="button">
       <span id="popup-kahf-label">سورة الكهف — نور ما بين الجمعتين</span>
-      <span class="adhkar-pill" style="background:rgba(212,175,55,0.16);color:#d4af37">اقرأها الآن</span>
+      <span class="adhkar-pill" id="popup-kahf-pill" style="background:rgba(212,175,55,0.16);color:#d4af37">اقرأها الآن</span>
     </button>
 
     <button class="adhkar-quick-btn" id="btn-popup-adhkar" type="button">
@@ -862,11 +862,11 @@
         <div class="qp-checks">
           <label title="تشغيل السورة التالية تلقائياً">
             <input type="checkbox" id="qp-auto-next" checked />
-            <span>التالية</span>
+            <span id="lbl-qp-next">التالية</span>
           </label>
           <label title="تكرار نفس السورة">
             <input type="checkbox" id="qp-loop" />
-            <span>تكرار</span>
+            <span id="lbl-qp-loop">تكرار</span>
           </label>
         </div>
       </div>
@@ -878,11 +878,11 @@
           <div class="tasbeeh-phrases" id="tasbeeh-phrases"></div>
 
           <div class="tasbeeh-targets">
-            <span>الهدف في الدورة:</span>
+            <span id="lbl-tasbeeh-target">الهدف في الدورة:</span>
             <div class="tasbeeh-target-pills" id="tasbeeh-target-pills">
               <button type="button" class="tasbeeh-target-btn active" data-target="33">33</button>
               <button type="button" class="tasbeeh-target-btn" data-target="100">100</button>
-              <button type="button" class="tasbeeh-target-btn" data-target="0">مفتوح</button>
+              <button type="button" class="tasbeeh-target-btn" id="btn-tasbeeh-open" data-target="0">مفتوح</button>
             </div>
           </div>
 
@@ -898,7 +898,7 @@
           </div>
 
           <div class="tasbeeh-footer">
-            <span class="tasbeeh-total-badge">اليوم: <strong id="tasbeeh-today-total">0</strong> تسبيحة</span>
+            <span class="tasbeeh-total-badge"><span id="lbl-tasbeeh-today">اليوم:</span> <strong id="tasbeeh-today-total">0</strong> <span id="lbl-tasbeeh-unit">تسبيحة</span></span>
             <button type="button" class="tasbeeh-reset-btn" id="btn-tasbeeh-reset">تصفير</button>
           </div>
         </div>
@@ -907,6 +907,7 @@
   </div>
 
   <script src="data.js"></script>
+  <script src="i18n.js"></script>
   <script src="tray-popup.js"></script>
 </body>
 </html>

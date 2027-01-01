@@ -27,5 +27,6 @@ contextBridge.exposeInMainWorld("sakinaDesktop", {
   onTrayAction: (cb) => ipcRenderer.on("tray-action", (_e, action, payload) => cb(action, payload)),
   onTrayStateSync: (cb) => ipcRenderer.on("tray-state-sync", () => cb()),
   onTrayQuranCommand: (cb) => ipcRenderer.on("tray-quran-command", (_e, cmd) => cb(cmd)),
-  sendLiveStatus: (status) => ipcRenderer.send("update-live-status", status)
+  sendLiveStatus: (status) => ipcRenderer.send("update-live-status", status),
+  setLanguage: (lang) => ipcRenderer.send("set-language", lang)
 });

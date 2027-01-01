@@ -4147,6 +4147,9 @@
 
   function applyLanguage(lang) {
     state.lang = lang === "en" ? "en" : "ar";
+    if (window.SakinaAndroid && typeof window.SakinaAndroid.setLanguage === "function") {
+      window.SakinaAndroid.setLanguage(state.lang);
+    }
     if (I18N && typeof I18N.applyStatic === "function") {
       I18N.applyStatic(state.lang);
     }

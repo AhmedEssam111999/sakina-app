@@ -40,13 +40,17 @@
   const elTasbeehTodayTotal = document.getElementById("tasbeeh-today-total");
   const elTasbeehReset = document.getElementById("btn-tasbeeh-reset");
 
+  const I18N = window.SAKINA_I18N || { PRAYER_NAMES_EN: {}, RECITER_NAMES_EN: {} };
+  const isEn = (st) => ((st || loadState()).lang === "en");
+  const tr = (st, arText, enText) => (isEn(st) ? enText : arText);
+
   const TASBEEH_PHRASES = [
-    { key: "subhan", label: "سبحان الله" },
-    { key: "hamd", label: "الحمد لله" },
-    { key: "akbar", label: "الله أكبر" },
-    { key: "istighfar", label: "أستغفر الله" },
-    { key: "salawat", label: "اللهم صلِّ على محمد ﷺ" },
-    { key: "tahlil", label: "لا إله إلا الله" }
+    { key: "subhan", label: "سبحان الله", en: "SubhanAllah" },
+    { key: "hamd", label: "الحمد لله", en: "Alhamdulillah" },
+    { key: "akbar", label: "الله أكبر", en: "Allahu Akbar" },
+    { key: "istighfar", label: "أستغفر الله", en: "Astaghfirullah" },
+    { key: "salawat", label: "اللهم صلِّ على محمد ﷺ", en: "Salawat ﷺ" },
+    { key: "tahlil", label: "لا إله إلا الله", en: "La ilaha illallah" }
   ];
   let activePopupTab = "prayers";
   let fixedPopupHeight = 0;
@@ -129,16 +133,16 @@
     return d;
   }
 
-  function formatTime12Arabic(timeStr) {
+  function formatTime12Arabic(timeStr, en = false) {
     const clean = String(timeStr || "").split(" ")[0];
     const [hStr, mStr] = clean.split(":");
     let h = parseInt(hStr, 10);
-    const period = h >= 12 ? "م" : "ص";
+    const period = en ? (h >= 12 ? "PM" : "AM") : (h >= 12 ? "م" : "ص");
     h = h % 12 || 12;
     return `${h}:${mStr} ${period}`;
   }
 
-  function getNextPrayerInfo(timings) {
+  function getNextPrayerInfo(timings, en = false) {
     if (!timings) return null;
     const now = new Date();
     const candidates = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
@@ -147,13 +151,14 @@
       const target = parseTime24ToTodayDate(timings[key]);
       if (target > now) {
         const meta = PRAYER_LABELS.find((p) => p.key === key);
-        return { key, name: meta.name, target };
+        const name = (en && I18N.PRAYER_NAMES_EN[key]) || meta.name;
+        return { key, name, target };
       }
     }
     if (!timings.Fajr) return null;
     const tomorrowFajr = parseTime24ToTodayDate(timings.Fajr);
     tomorrowFajr.setDate(tomorrowFajr.getDate() + 1);
-    return { key: "Fajr", name: "الفجر", target: tomorrowFajr };
+    return { key: "Fajr", name: en ? "Fajr" : "الفجر", target: tomorrowFajr };
   }
 
   function getTimings(state) {
@@ -163,7 +168,7 @@
     return null;
   }
 
-  function getKahfWindowState(timings) {
+  function getKahfWindowState(timings, en = false) {
     const now = new Date();
     const day = now.getDay();
     let maghribToday = new Date(now);
@@ -176,29 +181,30 @@
       const fri = new Date(now);
       fri.setDate(fri.getDate() + 1);
       const key = `${fri.getFullYear()}-${String(fri.getMonth() + 1).padStart(2, "0")}-${String(fri.getDate()).padStart(2, "0")}`;
-      return { active: true, label: "ليلة الجمعة — سورة الكهف", fridayKey: key };
+      return { active: true, label: en ? "Friday Night — Surah Al-Kahf" : "ليلة الجمعة — سورة الكهف", fridayKey: key };
     }
     if (day === 5 && now < maghribToday) {
       const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      return { active: true, label: "يوم الجمعة — سورة الكهف", fridayKey: key };
+      return { active: true, label: en ? "Friday — Surah Al-Kahf" : "يوم الجمعة — سورة الكهف", fridayKey: key };
     }
     return { active: false, label: "", fridayKey: null };
   }
 
-  function populateSurahOptions() {
+  function populateSurahOptions(en = false) {
     const list = (Array.isArray(liveStatus.surahsList) && liveStatus.surahsList.length > 0)
       ? liveStatus.surahsList
       : ((window.APP_DATA && window.APP_DATA.popularSurahs) || []);
     if (list.length === 0) return;
-    if (surahOptionsPopulatedCount !== list.length) {
+    if (surahOptionsPopulatedCount !== list.length || elSurahSelect.dataset.lang !== (en ? "en" : "ar")) {
       elSurahSelect.innerHTML = "";
       list.forEach((s) => {
         const opt = document.createElement("option");
         opt.value = String(s.number);
-        opt.textContent = `${s.number}. سورة ${s.name}`;
+        opt.textContent = en ? `${s.number}. ${s.englishName || s.name}` : `${s.number}. سورة ${s.name}`;
         elSurahSelect.appendChild(opt);
       });
       surahOptionsPopulatedCount = list.length;
+      elSurahSelect.dataset.lang = en ? "en" : "ar";
     }
   }
 
@@ -214,18 +220,20 @@
 
   function renderPopupReciters(filterQuery = "", activeReciter = "alafasy") {
     if (!elReciterList) return;
+    const en = isEn();
     const map = (window.APP_DATA && window.APP_DATA.reciters) || {};
     const q = normalizeArabicSearch(filterQuery);
-    const entries = Object.entries(map).filter(([, item]) => {
+    const entries = Object.entries(map).filter(([key, item]) => {
       if (!q) return true;
-      return normalizeArabicSearch(item.name).includes(q);
+      const enName = (I18N.RECITER_NAMES_EN[key] || "").toLowerCase();
+      return normalizeArabicSearch(item.name).includes(q) || enName.includes(q);
     });
     elReciterList.innerHTML = "";
     if (entries.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-msg";
       empty.style.padding = "8px";
-      empty.textContent = "لا يوجد قارئ مطابق";
+      empty.textContent = en ? "No matching reciter" : "لا يوجد قارئ مطابق";
       elReciterList.appendChild(empty);
       return;
     }
@@ -233,7 +241,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `qp-reciter-item${key === activeReciter ? " active" : ""}`;
-      btn.textContent = item.name;
+      btn.textContent = (en && I18N.RECITER_NAMES_EN[key]) ? I18N.RECITER_NAMES_EN[key] : item.name;
       if (key === activeReciter) {
         const chk = document.createElement("span");
         chk.textContent = "✓";
@@ -249,7 +257,8 @@
   }
 
   function updateQuranPlayerUI(state) {
-    populateSurahOptions();
+    const en = isEn(state);
+    populateSurahOptions(en);
     const map = (window.APP_DATA && window.APP_DATA.reciters) || {};
     const rawReciter = liveStatus.reciter || (state && state.reciter) || "alafasy";
     const reciter = map[rawReciter] ? rawReciter : "alafasy";
@@ -261,7 +270,7 @@
       : (state && state.quranAutoNext !== false);
 
     if (elReciterName) {
-      elReciterName.textContent = (map[reciter] && map[reciter].name) || "مشاري راشد العفاسي";
+      elReciterName.textContent = (en && I18N.RECITER_NAMES_EN[reciter]) || (map[reciter] && map[reciter].name) || "مشاري راشد العفاسي";
     }
     if (elReciterPopover && !elReciterPopover.classList.contains("hidden")) {
       renderPopupReciters(elReciterSearch ? elReciterSearch.value : "", reciter);
@@ -270,7 +279,7 @@
       elSurahSelect.value = String(surah);
     }
 
-    elTogglePlay.textContent = liveStatus.quranPlaying ? "إيقاف" : "تشغيل";
+    elTogglePlay.textContent = liveStatus.quranPlaying ? (en ? "Pause" : "إيقاف") : (en ? "Play" : "تشغيل");
     elVolume.value = String(vol);
     elLoop.checked = loop;
     elAutoNext.checked = autoNext;
@@ -293,11 +302,12 @@
       elPinnedWrap.classList.add("hidden");
       return;
     }
-    elPinnedText.textContent = `هدفي الآن: ${pt.text}`;
+    elPinnedText.textContent = `${tr(state, "هدفي الآن", "Current goal")}: ${pt.text}`;
     elPinnedWrap.classList.remove("hidden");
   }
 
   function updateAdhkarCTA(state, timings) {
+    const en = isEn(state);
     const now = new Date();
     const h = now.getHours();
     let isEvening = h >= 15 || h < 4;
@@ -308,18 +318,24 @@
       }
     }
     activeAdhkarKey = isEvening ? "evening" : "morning";
-    elAdhkarLabel.textContent = isEvening ? "أذكار المساء" : "أذكار الصباح";
+    elAdhkarLabel.textContent = isEvening
+      ? (en ? "Evening Adhkar" : "أذكار المساء")
+      : (en ? "Morning Adhkar" : "أذكار الصباح");
 
     const items = (window.APP_DATA && window.APP_DATA.adhkarCategories && window.APP_DATA.adhkarCategories[activeAdhkarKey]) || [];
     const counts = (state && state.adhkarCounts) || {};
     const remaining = items.filter((item) => (counts[item.id] || 0) < item.target).length;
-    elAdhkarStatus.textContent = remaining === 0 ? "مكتملة ✓" : `متبقي ${remaining}`;
+    elAdhkarStatus.textContent = remaining === 0
+      ? (en ? "Completed ✓" : "مكتملة ✓")
+      : (en ? `${remaining} left` : `متبقي ${remaining}`);
   }
 
   function updateCountdown(timings) {
-    const next = getNextPrayerInfo(timings);
+    const state = loadState();
+    const en = isEn(state);
+    const next = getNextPrayerInfo(timings, en);
     if (!next) {
-      elNextName.textContent = "افتح التطبيق لتحديث المواقيت";
+      elNextName.textContent = en ? "Open app to load times" : "افتح التطبيق لتحديث المواقيت";
       elCountdown.textContent = "--:--:--";
       suggestedSessionMins = null;
     } else {
@@ -337,28 +353,58 @@
     if (liveStatus.timerRunning) {
       elSessionBtn.classList.add("is-running");
       const modeLabel = liveStatus.timerMode === "break"
-        ? "فترة الراحة"
-        : (liveStatus.timerMode === "flow" ? "استرسال مفتوح" : "جلسة المذاكرة");
+        ? (en ? "Break Time" : "فترة الراحة")
+        : (liveStatus.timerMode === "flow" ? (en ? "Open Flowtime" : "استرسال مفتوح") : (en ? "Focus Session" : "جلسة المذاكرة"));
       elSessionBtn.textContent = `${modeLabel} • ${formatMMSS(liveStatus.displaySeconds)}`;
     } else {
       elSessionBtn.classList.remove("is-running");
       elSessionBtn.textContent = (suggestedSessionMins && next)
-        ? `ابدأ جلسة قبل ${next.name} (${suggestedSessionMins} د)`
-        : "ابدأ جلسة تركيز الآن";
+        ? (en ? `Session before ${next.name} (${suggestedSessionMins}m)` : `ابدأ جلسة قبل ${next.name} (${suggestedSessionMins} د)`)
+        : (en ? "Start Focus Session" : "ابدأ جلسة تركيز الآن");
     }
     return next;
   }
 
+  function applyPopupLocale(state) {
+    const en = isEn(state);
+    document.documentElement.lang = en ? "en" : "ar";
+    document.documentElement.dir = en ? "ltr" : "rtl";
+    if (elOpenMain) elOpenMain.textContent = en ? "Open App ↗" : "فتح التطبيق ↗";
+    if (elTabPrayers) elTabPrayers.textContent = en ? "Prayers & Quran" : "الصلوات والقرآن";
+    if (elTabTasbeeh) elTabTasbeeh.textContent = en ? "Tasbeeh" : "السبحة الإلكترونية";
+    if (elHeaderTitle) {
+      elHeaderTitle.textContent = activePopupTab === "tasbeeh"
+        ? (en ? "Sakina — Tasbeeh" : "سكينة — السبحة الإلكترونية")
+        : (en ? "Sakina — Today's Prayers" : "سكينة — مواقيت اليوم");
+    }
+    const setTxt = (id, ar, enTxt) => { const n = document.getElementById(id); if (n) n.textContent = en ? enTxt : ar; };
+    setTxt("lbl-next-prayer", "الصلاة القادمة", "Next Prayer");
+    setTxt("lbl-time-left", "المتبقي", "Remaining");
+    setTxt("popup-kahf-pill", "اقرأها الآن", "Read Now");
+    setTxt("lbl-qp-next", "التالية", "Auto-next");
+    setTxt("lbl-qp-loop", "تكرار", "Loop");
+    setTxt("lbl-tasbeeh-target", "الهدف في الدورة:", "Cycle Goal:");
+    setTxt("btn-tasbeeh-open", "مفتوح", "Open");
+    setTxt("lbl-tasbeeh-today", "اليوم:", "Today:");
+    setTxt("lbl-tasbeeh-unit", "تسبيحة", "counts");
+    setTxt("btn-tasbeeh-reset", "تصفير", "Reset");
+    if (elBack15) elBack15.textContent = en ? "-15s" : "-15ث";
+    if (elFwd15) elFwd15.textContent = en ? "+15s" : "+15ث";
+    if (elReciterSearch) elReciterSearch.placeholder = en ? "Search reciter..." : "ابحث عن القارئ...";
+  }
+
   function render() {
     const state = loadState();
+    const en = isEn(state);
     document.documentElement.setAttribute("data-theme", state.theme === "light" ? "light" : "dark");
+    applyPopupLocale(state);
     const timings = getTimings(state);
     const next = updateCountdown(timings);
     updatePinnedUI(state);
     updateAdhkarCTA(state, timings);
     updateQuranPlayerUI(state);
 
-    const kahf = getKahfWindowState(timings);
+    const kahf = getKahfWindowState(timings, en);
     const kahfDone = kahf.active && state.kahfDoneFriday === kahf.fridayKey;
     elKahfBtn.classList.toggle("hidden", !kahf.active || kahfDone);
     if (kahf.active && !kahfDone) {
@@ -370,7 +416,7 @@
       const empty = document.createElement("div");
       empty.className = "empty-msg";
       empty.style.gridColumn = "1 / -1";
-      empty.textContent = "لا توجد مواقيت محفوظة بعد — افتح التطبيق مرة واحدة للتحميل.";
+      empty.textContent = en ? "No saved timings yet — open the app once to load." : "لا توجد مواقيت محفوظة بعد — افتح التطبيق مرة واحدة للتحميل.";
       elList.appendChild(empty);
       syncWindowHeight();
       return;
@@ -428,19 +474,19 @@
 
       const name = document.createElement("span");
       name.className = "prayer-name";
-      name.textContent = p.name;
+      name.textContent = (en && I18N.PRAYER_NAMES_EN[p.key]) || p.name;
       left.appendChild(name);
 
       if (isNext) {
         const badge = document.createElement("span");
         badge.className = "badge-next";
-        badge.textContent = "القادمة";
+        badge.textContent = en ? "Next" : "القادمة";
         left.appendChild(badge);
       }
 
       const time = document.createElement("span");
       time.className = "prayer-time";
-      time.textContent = timings[p.key] ? formatTime12Arabic(timings[p.key]) : "—";
+      time.textContent = timings[p.key] ? formatTime12Arabic(timings[p.key], en) : "—";
 
       row.append(left, time);
       elList.appendChild(row);
@@ -507,6 +553,7 @@
   }
 
   function renderTasbeehUI(state) {
+    const en = isEn(state);
     const t = Object.assign({ phraseKey: "subhan", count: 0, target: 33 }, (state && state.popupTasbeeh) || {});
     const phraseObj = TASBEEH_PHRASES.find((p) => p.key === t.phraseKey) || TASBEEH_PHRASES[0];
 
@@ -516,7 +563,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `tasbeeh-phrase-chip${p.key === phraseObj.key ? " active" : ""}`;
-        btn.textContent = p.label;
+        btn.textContent = en ? p.en : p.label;
         btn.addEventListener("click", () => {
           const fresh = loadState();
           fresh.popupTasbeeh = Object.assign({ phraseKey: "subhan", count: 0, target: 33 }, fresh.popupTasbeeh || {}, { phraseKey: p.key });
@@ -533,10 +580,12 @@
       });
     }
 
-    if (elTasbeehPhraseTitle) elTasbeehPhraseTitle.textContent = phraseObj.label;
+    if (elTasbeehPhraseTitle) elTasbeehPhraseTitle.textContent = en ? phraseObj.en : phraseObj.label;
     if (elTasbeehCount) elTasbeehCount.textContent = String(t.count || 0);
     if (elTasbeehGoal) {
-      elTasbeehGoal.textContent = Number(t.target) > 0 ? `من ${t.target}` : "تسبيح مفتوح";
+      elTasbeehGoal.textContent = Number(t.target) > 0
+        ? (en ? `of ${t.target}` : `من ${t.target}`)
+        : (en ? "Open count" : "تسبيح مفتوح");
     }
     if (elTasbeehFill) {
       const targetNum = Number(t.target) > 0 ? Number(t.target) : 33;
@@ -558,7 +607,10 @@
     if (elPanePrayers) elPanePrayers.classList.toggle("hidden", activePopupTab !== "prayers");
     if (elPaneTasbeeh) elPaneTasbeeh.classList.toggle("hidden", activePopupTab !== "tasbeeh");
     if (elHeaderTitle) {
-      elHeaderTitle.textContent = activePopupTab === "tasbeeh" ? "سكينة — السبحة الإلكترونية" : "سكينة — مواقيت اليوم";
+      const en = isEn();
+      elHeaderTitle.textContent = activePopupTab === "tasbeeh"
+        ? (en ? "Sakina — Tasbeeh" : "سكينة — السبحة الإلكترونية")
+        : (en ? "Sakina — Today's Prayers" : "سكينة — مواقيت اليوم");
     }
     if (activePopupTab === "tasbeeh") {
       renderTasbeehUI(loadState());

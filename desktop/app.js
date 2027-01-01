@@ -4005,6 +4005,9 @@
 
   function applyLanguage(lang) {
     state.lang = lang === "en" ? "en" : "ar";
+    if (window.sakinaDesktop && typeof window.sakinaDesktop.setLanguage === "function") {
+      window.sakinaDesktop.setLanguage(state.lang);
+    }
     if (I18N && typeof I18N.applyStatic === "function") {
       I18N.applyStatic(state.lang);
     }
