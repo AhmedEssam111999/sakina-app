@@ -1,0 +1,593 @@
+(function () {
+  "use strict";
+
+  const DB_NAME = "sakina_notes_db";
+  const DB_VERSION = 1;
+  const STORE_FOLDERS = "folders";
+  const STORE_NOTES = "notes";
+
+  const FOLDER_COLORS = ["#52b788", "#d4af37", "#5b9bd5", "#e07a5f", "#9b72cf", "#4ea8de"];
+  const FOLDER_ICONS = ["📓", "🧪", "🩺", "📐", "📖", "💡"];
+
+  let dbPromise = null;
+  let activeFolderId = null;
+  let activeNoteId = null;
+  let foldersCache = [];
+  let notesCache = [];
+  let saveTimer = null;
+  let initialized = false;
+
+  const isEn = () => window.__SAKINA_LANG === "en";
+  const tr = (ar, en) => (isEn() ? en : ar);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_FOLDERS)) {
+          db.createObjectStore(STORE_FOLDERS, { keyPath: "id" });
+        }
+        if (!db.objectStoreNames.contains(STORE_NOTES)) {
+          const ns = db.createObjectStore(STORE_NOTES, { keyPath: "id" });
+          ns.createIndex("folderId", "folderId", { unique: false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return dbPromise;
+  }
+
+  async function idbGetAll(storeName) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbPut(storeName, value) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      const req = tx.objectStore(storeName).put(value);
+      req.onsuccess = () => resolve(value);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbDelete(storeName, key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      const req = tx.objectStore(storeName).delete(key);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const maxW = 1080;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxW) {
+            h = Math.round((h * maxW) / w);
+            w = maxW;
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/webp", 0.78);
+          resolve(dataUrl.startsWith("data:image/webp") ? dataUrl : canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function seedIfEmpty() {
+    foldersCache = await idbGetAll(STORE_FOLDERS);
+    notesCache = await idbGetAll(STORE_NOTES);
+    if (foldersCache.length === 0) {
+      const defFolder = {
+        id: "folder_general",
+        name: tr("ملاحظات المذاكرة", "Study Notes"),
+        color: "#52b788",
+        icon: "📓",
+        createdAt: Date.now()
+      };
+      await idbPut(STORE_FOLDERS, defFolder);
+      foldersCache = [defFolder];
+
+      const defNote = {
+        id: uid(),
+        folderId: defFolder.id,
+        title: tr("ملخص اليوم", "Today's Summary"),
+        contentHtml: tr(
+          "<p>ابدأ بكتابة ملخصاتك هنا — يمكنك تغيير شكل الورقة (مسطّرة / مربعات / نقط)، اختيار الخط ولون الورقة، أو لصق صور المحاضرات مباشرة.</p>",
+          "<p>Start writing your study notes here — customize paper style (ruled / grid / dots), font & paper tone, or insert/paste lecture images directly.</p>"
+        ),
+        paperType: "ruled",
+        paperTone: "cream",
+        fontFamily: "tajawal",
+        fontSize: 17,
+        updatedAt: Date.now()
+      };
+      await idbPut(STORE_NOTES, defNote);
+      notesCache = [defNote];
+    }
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  function setSaveStatus(text) {
+    const el = $("notes-save-status");
+    if (el) el.textContent = text;
+  }
+
+  function applyPaperAppearance(note) {
+    const paper = $("notes-paper-surface");
+    const editor = $("notes-editor-body");
+    if (!paper || !editor || !note) return;
+
+    paper.dataset.paper = note.paperType || "ruled";
+    paper.dataset.tone = note.paperTone || "cream";
+    paper.dataset.font = note.fontFamily || "tajawal";
+    editor.style.fontSize = `${note.fontSize || 17}px`;
+
+    const selType = $("notes-paper-type");
+    const selTone = $("notes-paper-tone");
+    const selFont = $("notes-font-family");
+    if (selType) selType.value = note.paperType || "ruled";
+    if (selTone) selTone.value = note.paperTone || "cream";
+    if (selFont) selFont.value = note.fontFamily || "tajawal";
+  }
+
+  function renderFolders(filterQuery = "") {
+    const grid = $("notes-folders-grid");
+    if (!grid) return;
+    const q = filterQuery.trim().toLowerCase();
+    grid.innerHTML = "";
+
+    if (q) {
+      const matched = notesCache.filter((n) =>
+        (n.title || "").toLowerCase().includes(q) ||
+        (n.contentHtml || "").replace(/<[^>]+>/g, " ").toLowerCase().includes(q)
+      );
+      if (matched.length === 0) {
+        grid.innerHTML = `<p class="muted-text">${tr("لا توجد ملاحظات مطابقة.", "No matching notes.")}</p>`;
+        return;
+      }
+      matched.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).forEach((n) => {
+        const folder = foldersCache.find((f) => f.id === n.folderId);
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "notes-folder-card notes-search-hit";
+        card.style.setProperty("--folder-color", (folder && folder.color) || "#52b788");
+        card.innerHTML = `
+          <div class="notes-folder-top">
+            <span class="notes-folder-icon">${(folder && folder.icon) || "📄"}</span>
+            <span class="notes-folder-count">${folder ? folder.name : ""}</span>
+          </div>
+          <strong class="notes-folder-name">${escapeHtml(n.title || tr("بدون عنوان", "Untitled"))}</strong>
+        `;
+        card.addEventListener("click", () => openFolder(n.folderId, n.id));
+        grid.appendChild(card);
+      });
+      return;
+    }
+
+    foldersCache.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach((f) => {
+      const count = notesCache.filter((n) => n.folderId === f.id).length;
+      const card = document.createElement("div");
+      card.className = "notes-folder-card";
+      card.style.setProperty("--folder-color", f.color || "#52b788");
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
+      card.innerHTML = `
+        <div class="notes-folder-top">
+          <span class="notes-folder-icon">${f.icon || "📓"}</span>
+          <div class="notes-folder-actions">
+            <span class="notes-folder-count">${count} ${tr("صفحة", "pages")}</span>
+            ${foldersCache.length > 1 ? `<button type="button" class="notes-folder-del" title="${tr("حذف المجلد", "Delete folder")}">×</button>` : ""}
+          </div>
+        </div>
+        <strong class="notes-folder-name">${escapeHtml(f.name)}</strong>
+      `;
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".notes-folder-del")) return;
+        openFolder(f.id);
+      });
+      const delBtn = card.querySelector(".notes-folder-del");
+      if (delBtn) {
+        delBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (!window.confirm(tr(`حذف مجلد "${f.name}" بكل صفحاته؟`, `Delete folder "${f.name}" and its notes?`))) return;
+          const toDel = notesCache.filter((n) => n.folderId === f.id);
+          for (const n of toDel) await idbDelete(STORE_NOTES, n.id);
+          await idbDelete(STORE_FOLDERS, f.id);
+          notesCache = notesCache.filter((n) => n.folderId !== f.id);
+          foldersCache = foldersCache.filter((x) => x.id !== f.id);
+          renderFolders();
+        });
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function openFolder(folderId, targetNoteId = null) {
+    activeFolderId = folderId;
+    const foldersView = $("notes-folders-view");
+    const wsView = $("notes-workspace-view");
+    if (foldersView) foldersView.classList.add("hidden");
+    if (wsView) wsView.classList.remove("hidden");
+
+    const folder = foldersCache.find((f) => f.id === folderId);
+    const titleEl = $("notes-active-folder-name");
+    if (titleEl && folder) titleEl.textContent = `${folder.icon || "📓"} ${folder.name}`;
+
+    const folderNotes = notesCache
+      .filter((n) => n.folderId === folderId)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    if (targetNoteId && folderNotes.some((n) => n.id === targetNoteId)) {
+      activeNoteId = targetNoteId;
+    } else if (folderNotes.length > 0) {
+      activeNoteId = folderNotes[0].id;
+    } else {
+      activeNoteId = null;
+    }
+
+    renderFolderNotesList();
+    loadActiveNoteIntoEditor();
+  }
+
+  function renderFolderNotesList() {
+    const listEl = $("notes-pages-list");
+    if (!listEl) return;
+    const folderNotes = notesCache
+      .filter((n) => n.folderId === activeFolderId)
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    listEl.innerHTML = "";
+    if (folderNotes.length === 0) {
+      listEl.innerHTML = `<p class="muted-text" style="padding:8px">${tr("اضغط + صفحة جديدة للبدء", "Tap + New Page to start")}</p>`;
+      return;
+    }
+
+    folderNotes.forEach((n) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `notes-page-item${n.id === activeNoteId ? " active" : ""}`;
+      const plain = (n.contentHtml || "").replace(/<[^>]+>/g, " ").trim().slice(0, 42);
+      btn.innerHTML = `
+        <strong>${escapeHtml(n.title || tr("صفحة جديدة", "New Page"))}</strong>
+        <span>${escapeHtml(plain || tr("صفحة فارغة", "Empty page"))}</span>
+      `;
+      btn.addEventListener("click", () => {
+        flushPendingSave();
+        activeNoteId = n.id;
+        renderFolderNotesList();
+        loadActiveNoteIntoEditor();
+      });
+      listEl.appendChild(btn);
+    });
+  }
+
+  function loadActiveNoteIntoEditor() {
+    const titleInput = $("notes-editor-title");
+    const editor = $("notes-editor-body");
+    const paper = $("notes-paper-surface");
+    const delBtn = $("btn-delete-note");
+    const note = notesCache.find((n) => n.id === activeNoteId);
+
+    if (!note) {
+      if (titleInput) { titleInput.value = ""; titleInput.disabled = true; }
+      if (editor) { editor.innerHTML = ""; editor.contentEditable = "false"; }
+      if (paper) paper.classList.add("is-empty");
+      if (delBtn) delBtn.disabled = true;
+      setSaveStatus("");
+      return;
+    }
+
+    if (paper) paper.classList.remove("is-empty");
+    if (delBtn) delBtn.disabled = false;
+    if (titleInput) { titleInput.disabled = false; titleInput.value = note.title || ""; }
+    if (editor) {
+      editor.contentEditable = "true";
+      editor.innerHTML = note.contentHtml || "";
+    }
+    applyPaperAppearance(note);
+    setSaveStatus(tr("محفوظ ✓", "Saved ✓"));
+  }
+
+  function flushPendingSave() {
+    clearTimeout(saveTimer);
+    const note = notesCache.find((n) => n.id === activeNoteId);
+    const titleInput = $("notes-editor-title");
+    const editor = $("notes-editor-body");
+    if (!note || !titleInput || !editor) return;
+    note.title = titleInput.value.trim() || tr("بدون عنوان", "Untitled");
+    note.contentHtml = editor.innerHTML;
+    note.updatedAt = Date.now();
+    idbPut(STORE_NOTES, note).catch(() => {});
+  }
+
+  function scheduleSave() {
+    setSaveStatus(tr("جاري الحفظ...", "Saving..."));
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      const note = notesCache.find((n) => n.id === activeNoteId);
+      const titleInput = $("notes-editor-title");
+      const editor = $("notes-editor-body");
+      if (!note || !titleInput || !editor) return;
+      note.title = titleInput.value.trim() || tr("بدون عنوان", "Untitled");
+      note.contentHtml = editor.innerHTML;
+      note.updatedAt = Date.now();
+      await idbPut(STORE_NOTES, note);
+      renderFolderNotesList();
+      setSaveStatus(tr("تم الحفظ ✓", "Saved ✓"));
+    }, 320);
+  }
+
+  async function createNewFolder() {
+    const name = window.prompt(tr("اسم المجلد الجديد (مثل: كيمياء، أحياء، إنجليزي):", "New folder name (e.g. Chemistry, Biology):"));
+    if (!name || !name.trim()) return;
+    const idx = foldersCache.length % FOLDER_COLORS.length;
+    const folder = {
+      id: "fld_" + uid(),
+      name: name.trim(),
+      color: FOLDER_COLORS[idx],
+      icon: FOLDER_ICONS[idx],
+      createdAt: Date.now()
+    };
+    await idbPut(STORE_FOLDERS, folder);
+    foldersCache.push(folder);
+    renderFolders();
+    openFolder(folder.id);
+    await createNewNote();
+  }
+
+  async function createNewNote() {
+    if (!activeFolderId) return;
+    flushPendingSave();
+    const prevNote = notesCache.find((n) => n.id === activeNoteId);
+    const note = {
+      id: "nt_" + uid(),
+      folderId: activeFolderId,
+      title: tr("صفحة جديدة", "New Page"),
+      contentHtml: "<p></p>",
+      paperType: (prevNote && prevNote.paperType) || "ruled",
+      paperTone: (prevNote && prevNote.paperTone) || "cream",
+      fontFamily: (prevNote && prevNote.fontFamily) || "tajawal",
+      fontSize: (prevNote && prevNote.fontSize) || 17,
+      updatedAt: Date.now()
+    };
+    await idbPut(STORE_NOTES, note);
+    notesCache.push(note);
+    activeNoteId = note.id;
+    renderFolderNotesList();
+    loadActiveNoteIntoEditor();
+    const titleInput = $("notes-editor-title");
+    if (titleInput) { titleInput.focus(); titleInput.select(); }
+  }
+
+  async function insertCompressedImage(file) {
+    if (!file || !activeNoteId) return;
+    const editor = $("notes-editor-body");
+    if (!editor) return;
+    try {
+      setSaveStatus(tr("جاري ضغط الصورة...", "Compressing image..."));
+      const dataUrl = await compressImageFile(file);
+      const wrap = document.createElement("div");
+      wrap.className = "note-img-wrap";
+      wrap.contentEditable = "false";
+      wrap.innerHTML = `<img src="${dataUrl}" alt="note-image" /><button type="button" class="note-img-remove" title="${tr("حذف الصورة", "Remove image")}">×</button>`;
+      editor.appendChild(wrap);
+      const p = document.createElement("p");
+      p.innerHTML = "<br>";
+      editor.appendChild(p);
+      scheduleSave();
+    } catch {
+      setSaveStatus(tr("تعذر إدراج الصورة", "Image error"));
+    }
+  }
+
+  function refreshLang() {
+    const setTxt = (id, ar, enTxt) => { const n = $(id); if (n) n.textContent = tr(ar, enTxt); };
+    setTxt("notes-folders-title", "دفتر المذاكرة والمجلدات", "Study Notebook & Folders");
+    setTxt("btn-new-folder", "+ مجلد جديد", "+ New Folder");
+    setTxt("btn-back-folders", "← المجلدات", "← Folders");
+    setTxt("btn-new-note", "+ صفحة جديدة", "+ New Page");
+    setTxt("btn-note-img", "🖼 صورة", "🖼 Image");
+
+    const search = $("notes-search-input");
+    if (search) search.placeholder = tr("ابحث في جميع الملاحظات...", "Search all notes...");
+    const titleIn = $("notes-editor-title");
+    if (titleIn) titleIn.placeholder = tr("عنوان الصفحة...", "Page title...");
+
+    const pt = $("notes-paper-type");
+    if (pt && pt.options.length >= 4) {
+      pt.options[0].textContent = tr("مسطّرة", "Ruled");
+      pt.options[1].textContent = tr("مربعات", "Grid");
+      pt.options[2].textContent = tr("نقطية", "Dotted");
+      pt.options[3].textContent = tr("سادة", "Blank");
+    }
+    const tone = $("notes-paper-tone");
+    if (tone && tone.options.length >= 3) {
+      tone.options[0].textContent = tr("ورق كريمي", "Cream Paper");
+      tone.options[1].textContent = tr("ورق داكن", "Dark Paper");
+      tone.options[2].textContent = tr("ورق أبيض", "White Paper");
+    }
+    if (initialized) {
+      if ($("notes-folders-view") && !$("notes-folders-view").classList.contains("hidden")) {
+        renderFolders(search ? search.value : "");
+      } else {
+        renderFolderNotesList();
+      }
+    }
+  }
+
+  async function initNotes() {
+    if (initialized) return;
+    initialized = true;
+    await seedIfEmpty();
+    refreshLang();
+    renderFolders();
+
+    const btnNewFolder = $("btn-new-folder");
+    if (btnNewFolder) btnNewFolder.addEventListener("click", createNewFolder);
+
+    const search = $("notes-search-input");
+    if (search) {
+      search.addEventListener("input", () => renderFolders(search.value));
+    }
+
+    const btnBack = $("btn-back-folders");
+    if (btnBack) {
+      btnBack.addEventListener("click", () => {
+        flushPendingSave();
+        $("notes-workspace-view").classList.add("hidden");
+        $("notes-folders-view").classList.remove("hidden");
+        renderFolders(search ? search.value : "");
+      });
+    }
+
+    const btnNewNote = $("btn-new-note");
+    if (btnNewNote) btnNewNote.addEventListener("click", createNewNote);
+
+    const btnDelNote = $("btn-delete-note");
+    if (btnDelNote) {
+      btnDelNote.addEventListener("click", async () => {
+        const note = notesCache.find((n) => n.id === activeNoteId);
+        if (!note) return;
+        if (!window.confirm(tr(`حذف صفحة "${note.title}"؟`, `Delete note "${note.title}"?`))) return;
+        await idbDelete(STORE_NOTES, note.id);
+        notesCache = notesCache.filter((n) => n.id !== note.id);
+        const remaining = notesCache.filter((n) => n.folderId === activeFolderId);
+        activeNoteId = remaining.length ? remaining[0].id : null;
+        renderFolderNotesList();
+        loadActiveNoteIntoEditor();
+      });
+    }
+
+    const titleIn = $("notes-editor-title");
+    const editor = $("notes-editor-body");
+    if (titleIn) titleIn.addEventListener("input", scheduleSave);
+    if (editor) {
+      editor.addEventListener("input", scheduleSave);
+      editor.addEventListener("click", (e) => {
+        const rm = e.target.closest(".note-img-remove");
+        if (rm) {
+          const wrap = rm.closest(".note-img-wrap");
+          if (wrap) wrap.remove();
+          scheduleSave();
+          return;
+        }
+        const img = e.target.closest(".note-img-wrap img");
+        if (img) {
+          img.closest(".note-img-wrap").classList.toggle("is-compact");
+          scheduleSave();
+        }
+      });
+      editor.addEventListener("paste", (e) => {
+        const items = e.clipboardData && e.clipboardData.items;
+        if (!items) return;
+        for (const item of items) {
+          if (item.type && item.type.startsWith("image/")) {
+            e.preventDefault();
+            const f = item.getAsFile();
+            if (f) insertCompressedImage(f);
+            return;
+          }
+        }
+      });
+    }
+
+    const updateNoteMeta = (patch) => {
+      const note = notesCache.find((n) => n.id === activeNoteId);
+      if (!note) return;
+      Object.assign(note, patch, { updatedAt: Date.now() });
+      applyPaperAppearance(note);
+      idbPut(STORE_NOTES, note).catch(() => {});
+    };
+
+    const selType = $("notes-paper-type");
+    const selTone = $("notes-paper-tone");
+    const selFont = $("notes-font-family");
+    if (selType) selType.addEventListener("change", () => updateNoteMeta({ paperType: selType.value }));
+    if (selTone) selTone.addEventListener("change", () => updateNoteMeta({ paperTone: selTone.value }));
+    if (selFont) selFont.addEventListener("change", () => updateNoteMeta({ fontFamily: selFont.value }));
+
+    const btnFontDec = $("btn-note-font-dec");
+    const btnFontInc = $("btn-note-font-inc");
+    if (btnFontDec) {
+      btnFontDec.addEventListener("click", () => {
+        const note = notesCache.find((n) => n.id === activeNoteId);
+        if (!note) return;
+        updateNoteMeta({ fontSize: Math.max(13, (note.fontSize || 17) - 1) });
+      });
+    }
+    if (btnFontInc) {
+      btnFontInc.addEventListener("click", () => {
+        const note = notesCache.find((n) => n.id === activeNoteId);
+        if (!note) return;
+        updateNoteMeta({ fontSize: Math.min(26, (note.fontSize || 17) + 1) });
+      });
+    }
+
+    document.querySelectorAll("[data-note-cmd]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cmd = btn.dataset.noteCmd;
+        if (editor) editor.focus();
+        if (cmd === "bold") document.execCommand("bold");
+        else if (cmd === "list") document.execCommand("insertUnorderedList");
+        else if (cmd === "highlight") {
+          document.execCommand("hiliteColor", false, "rgba(212, 175, 55, 0.35)");
+        } else if (cmd === "heading") {
+          document.execCommand("formatBlock", false, "h3");
+        }
+        scheduleSave();
+      });
+    });
+
+    const imgBtn = $("btn-note-img");
+    const imgInput = $("input-note-img");
+    if (imgBtn && imgInput) {
+      imgBtn.addEventListener("click", () => imgInput.click());
+      imgInput.addEventListener("change", () => {
+        const f = imgInput.files && imgInput.files[0];
+        if (f) insertCompressedImage(f);
+        imgInput.value = "";
+      });
+    }
+  }
+
+  window.SAKINA_NOTES = {
+    init: initNotes,
+    refreshLang,
+    flush: flushPendingSave
+  };
+})();

@@ -132,11 +132,16 @@
 
     <!-- PAGE 1: STUDY & LOCK IN -->
     <main class="page active" id="page-study">
+      <div class="study-view-switcher" id="study-view-switcher" role="tablist">
+        <button class="study-view-pill active" id="btn-study-view-focus" type="button">⏱ جلسة التركيز والمهام</button>
+        <button class="study-view-pill" id="btn-study-view-notes" type="button">📓 دفتر المذاكرة والمجلدات</button>
+      </div>
       <div class="mobile-subtabs" id="study-mobile-subtabs" role="tablist" aria-label="أقسام التركيز">
         <button class="mobile-subtab active" data-subtab="timer" id="mob-sub-timer" type="button">المؤقت والتلاوة</button>
         <button class="mobile-subtab" data-subtab="todos" id="mob-sub-todos" type="button">
           المهام <span class="subtab-count" id="mob-todos-badge">0</span>
         </button>
+        <button class="mobile-subtab" data-subtab="notes" id="mob-sub-notes" type="button">📓 الدفتر</button>
       </div>
       <div class="study-grid" data-mobile-sub="timer" id="study-grid">
         <!-- Left/Main Column: Timer + Optional Quran -->
@@ -456,6 +461,73 @@
           </div>
         </aside>
       </div>
+
+      <!-- Study Notebook View (Folders + Customizable Paper + Images) -->
+      <section class="study-notes-view hidden" id="study-notes-view">
+        <div class="card notes-folders-view" id="notes-folders-view">
+          <div class="notes-topbar">
+            <h2 id="notes-folders-title">دفتر المذاكرة والمجلدات</h2>
+            <div class="notes-topbar-actions">
+              <input type="text" class="notes-search-input" id="notes-search-input" placeholder="ابحث في جميع الملاحظات..." />
+              <button class="primary-btn small" id="btn-new-folder" type="button">+ مجلد جديد</button>
+            </div>
+          </div>
+          <div class="notes-folders-grid" id="notes-folders-grid"></div>
+        </div>
+
+        <div class="notes-workspace-view hidden" id="notes-workspace-view">
+          <aside class="card notes-sidebar">
+            <div class="notes-sidebar-head">
+              <button class="ghost-btn small" id="btn-back-folders" type="button">← المجلدات</button>
+              <strong id="notes-active-folder-name">📓 ملاحظات المذاكرة</strong>
+            </div>
+            <button class="primary-btn small notes-new-page-btn" id="btn-new-note" type="button">+ صفحة جديدة</button>
+            <div class="notes-pages-list" id="notes-pages-list"></div>
+          </aside>
+
+          <div class="card notes-editor-shell">
+            <div class="notes-toolbar">
+              <div class="notes-toolbar-group">
+                <button class="ghost-btn small" type="button" data-note-cmd="bold" title="عريض"><strong>B</strong></button>
+                <button class="ghost-btn small" type="button" data-note-cmd="heading" title="عنوان">H</button>
+                <button class="ghost-btn small" type="button" data-note-cmd="list" title="قائمة">•</button>
+                <button class="ghost-btn small" type="button" data-note-cmd="highlight" title="تمييز">🖍</button>
+                <button class="ghost-btn small" type="button" id="btn-note-img" title="إدراج صورة">🖼 صورة</button>
+                <input type="file" id="input-note-img" accept="image/*" class="hidden" />
+              </div>
+              <div class="notes-toolbar-group">
+                <select class="notes-mini-select" id="notes-paper-type" title="شكل الورقة">
+                  <option value="ruled">مسطّرة</option>
+                  <option value="grid">مربعات</option>
+                  <option value="dots">نقطية</option>
+                  <option value="blank">سادة</option>
+                </select>
+                <select class="notes-mini-select" id="notes-paper-tone" title="لون الورقة">
+                  <option value="cream">ورق كريمي</option>
+                  <option value="dark">ورق داكن</option>
+                  <option value="white">ورق أبيض</option>
+                </select>
+                <select class="notes-mini-select" id="notes-font-family" title="نوع الخط">
+                  <option value="tajawal">Tajawal</option>
+                  <option value="amiri">Amiri</option>
+                  <option value="cairo">Cairo</option>
+                </select>
+                <button class="ghost-btn small" type="button" id="btn-note-font-dec" title="تصغير الخط">A-</button>
+                <button class="ghost-btn small" type="button" id="btn-note-font-inc" title="تكبير الخط">A+</button>
+                <button class="ghost-btn small" type="button" id="btn-delete-note" title="حذف الصفحة">🗑</button>
+              </div>
+            </div>
+
+            <div class="notes-paper-surface" id="notes-paper-surface" data-paper="ruled" data-tone="cream" data-font="tajawal">
+              <div class="notes-paper-head">
+                <input type="text" class="notes-editor-title" id="notes-editor-title" placeholder="عنوان الصفحة..." />
+                <span class="notes-save-status" id="notes-save-status"></span>
+              </div>
+              <div class="notes-editor-body" id="notes-editor-body" contenteditable="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- PAGE 2: PRAYER TIMES & ADHKAR -->
@@ -595,6 +667,73 @@
           <div class="adhkar-list" id="adhkar-list"></div>
         </section>
       </div>
+
+      <!-- Study Notebook View (Folders + Customizable Paper + Images) -->
+      <section class="study-notes-view hidden" id="study-notes-view">
+        <div class="card notes-folders-view" id="notes-folders-view">
+          <div class="notes-topbar">
+            <h2 id="notes-folders-title">دفتر المذاكرة والمجلدات</h2>
+            <div class="notes-topbar-actions">
+              <input type="text" class="notes-search-input" id="notes-search-input" placeholder="ابحث في جميع الملاحظات..." />
+              <button class="primary-btn small" id="btn-new-folder" type="button">+ مجلد جديد</button>
+            </div>
+          </div>
+          <div class="notes-folders-grid" id="notes-folders-grid"></div>
+        </div>
+
+        <div class="notes-workspace-view hidden" id="notes-workspace-view">
+          <aside class="card notes-sidebar">
+            <div class="notes-sidebar-head">
+              <button class="ghost-btn small" id="btn-back-folders" type="button">← المجلدات</button>
+              <strong id="notes-active-folder-name">📓 ملاحظات المذاكرة</strong>
+            </div>
+            <button class="primary-btn small notes-new-page-btn" id="btn-new-note" type="button">+ صفحة جديدة</button>
+            <div class="notes-pages-list" id="notes-pages-list"></div>
+          </aside>
+
+          <div class="card notes-editor-shell">
+            <div class="notes-toolbar">
+              <div class="notes-toolbar-group">
+                <button class="ghost-btn small" type="button" data-note-cmd="bold" title="عريض"><strong>B</strong></button>
+                <button class="ghost-btn small" type="button" data-note-cmd="heading" title="عنوان">H</button>
+                <button class="ghost-btn small" type="button" data-note-cmd="list" title="قائمة">•</button>
+                <button class="ghost-btn small" type="button" data-note-cmd="highlight" title="تمييز">🖍</button>
+                <button class="ghost-btn small" type="button" id="btn-note-img" title="إدراج صورة">🖼 صورة</button>
+                <input type="file" id="input-note-img" accept="image/*" class="hidden" />
+              </div>
+              <div class="notes-toolbar-group">
+                <select class="notes-mini-select" id="notes-paper-type" title="شكل الورقة">
+                  <option value="ruled">مسطّرة</option>
+                  <option value="grid">مربعات</option>
+                  <option value="dots">نقطية</option>
+                  <option value="blank">سادة</option>
+                </select>
+                <select class="notes-mini-select" id="notes-paper-tone" title="لون الورقة">
+                  <option value="cream">ورق كريمي</option>
+                  <option value="dark">ورق داكن</option>
+                  <option value="white">ورق أبيض</option>
+                </select>
+                <select class="notes-mini-select" id="notes-font-family" title="نوع الخط">
+                  <option value="tajawal">Tajawal</option>
+                  <option value="amiri">Amiri</option>
+                  <option value="cairo">Cairo</option>
+                </select>
+                <button class="ghost-btn small" type="button" id="btn-note-font-dec" title="تصغير الخط">A-</button>
+                <button class="ghost-btn small" type="button" id="btn-note-font-inc" title="تكبير الخط">A+</button>
+                <button class="ghost-btn small" type="button" id="btn-delete-note" title="حذف الصفحة">🗑</button>
+              </div>
+            </div>
+
+            <div class="notes-paper-surface" id="notes-paper-surface" data-paper="ruled" data-tone="cream" data-font="tajawal">
+              <div class="notes-paper-head">
+                <input type="text" class="notes-editor-title" id="notes-editor-title" placeholder="عنوان الصفحة..." />
+                <span class="notes-save-status" id="notes-save-status"></span>
+              </div>
+              <div class="notes-editor-body" id="notes-editor-body" contenteditable="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- PAGE 3: QURAN READER -->
@@ -828,6 +967,7 @@
 
   <script src="data.js"></script>
   <script src="i18n.js"></script>
+  <script src="notes.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

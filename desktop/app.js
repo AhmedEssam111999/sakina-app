@@ -4011,6 +4011,9 @@
     if (I18N && typeof I18N.applyStatic === "function") {
       I18N.applyStatic(state.lang);
     }
+    if (window.SAKINA_NOTES && typeof window.SAKINA_NOTES.refreshLang === "function") {
+      window.SAKINA_NOTES.refreshLang();
+    }
     if (el.btnLang) {
       el.btnLang.textContent = state.lang === "en" ? "عربي" : "EN";
     }
@@ -4118,5 +4121,26 @@
     setTimeout(sync, 60);
   }
 
+  function setupStudyNotebookToggle() {
+    const btnFocus = $("btn-study-view-focus");
+    const btnNotes = $("btn-study-view-notes");
+    const grid = $("study-grid");
+    const notesView = $("study-notes-view");
+    if (!btnFocus || !btnNotes || !grid || !notesView) return;
+
+    const showNotes = (show) => {
+      btnFocus.classList.toggle("active", !show);
+      btnNotes.classList.toggle("active", show);
+      grid.classList.toggle("hidden", show);
+      notesView.classList.toggle("hidden", !show);
+      if (show && window.SAKINA_NOTES && typeof window.SAKINA_NOTES.init === "function") {
+        window.SAKINA_NOTES.init();
+      }
+    };
+    btnFocus.addEventListener("click", () => showNotes(false));
+    btnNotes.addEventListener("click", () => showNotes(true));
+  }
+
+  setupStudyNotebookToggle();
   init();
 })();

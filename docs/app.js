@@ -468,16 +468,31 @@
   if (el.mobTabStats) el.mobTabStats.addEventListener("click", () => switchPage("stats"));
 
   if (el.mobSubTimer && el.mobSubTodos && el.studyGrid) {
-    el.mobSubTimer.addEventListener("click", () => {
-      el.studyGrid.dataset.mobileSub = "timer";
-      el.mobSubTimer.classList.add("active");
-      el.mobSubTodos.classList.remove("active");
-    });
-    el.mobSubTodos.addEventListener("click", () => {
-      el.studyGrid.dataset.mobileSub = "todos";
-      el.mobSubTodos.classList.add("active");
-      el.mobSubTimer.classList.remove("active");
-    });
+    const btnNotes = $("mob-sub-notes");
+    const deskBtnFocus = $("btn-study-view-focus");
+    const deskBtnNotes = $("btn-study-view-notes");
+    const notesView = $("study-notes-view");
+
+    const setStudySub = (mode) => {
+      const isNotes = mode === "notes";
+      el.studyGrid.classList.toggle("hidden", isNotes);
+      if (notesView) notesView.classList.toggle("hidden", !isNotes);
+      if (!isNotes) el.studyGrid.dataset.mobileSub = mode;
+      el.mobSubTimer.classList.toggle("active", mode === "timer");
+      el.mobSubTodos.classList.toggle("active", mode === "todos");
+      if (btnNotes) btnNotes.classList.toggle("active", isNotes);
+      if (deskBtnFocus) deskBtnFocus.classList.toggle("active", !isNotes);
+      if (deskBtnNotes) deskBtnNotes.classList.toggle("active", isNotes);
+      if (isNotes && window.SAKINA_NOTES && typeof window.SAKINA_NOTES.init === "function") {
+        window.SAKINA_NOTES.init();
+      }
+    };
+
+    el.mobSubTimer.addEventListener("click", () => setStudySub("timer"));
+    el.mobSubTodos.addEventListener("click", () => setStudySub("todos"));
+    if (btnNotes) btnNotes.addEventListener("click", () => setStudySub("notes"));
+    if (deskBtnFocus) deskBtnFocus.addEventListener("click", () => setStudySub("timer"));
+    if (deskBtnNotes) deskBtnNotes.addEventListener("click", () => setStudySub("notes"));
   }
 
   if (el.mobSubPrayers && el.mobSubAdhkar && el.worshipGrid) {
@@ -4157,6 +4172,9 @@
     }
     if (I18N && typeof I18N.applyStatic === "function") {
       I18N.applyStatic(state.lang);
+    }
+    if (window.SAKINA_NOTES && typeof window.SAKINA_NOTES.refreshLang === "function") {
+      window.SAKINA_NOTES.refreshLang();
     }
     if (el.btnLang) {
       el.btnLang.textContent = state.lang === "en" ? "عربي" : "EN";
