@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Notification, Tray, Menu, nativeImage, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, Notification, Tray, Menu, nativeImage, screen, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const https = require("https");
@@ -610,6 +610,13 @@ if (!gotLock) {
         contextIsolation: true,
         nodeIntegration: false
       }
+    });
+
+    mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+      if (url && /^https?:\/\//i.test(url)) {
+        shell.openExternal(url);
+      }
+      return { action: "deny" };
     });
 
     mainWindow.setMenuBarVisibility(false);

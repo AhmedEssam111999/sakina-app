@@ -547,9 +547,12 @@
     setTxt("btn-note-ai-key", "🔑 مفتاح API", "🔑 API Key");
     setTxt("btn-save-gemini-key", "حفظ", "Save");
     setTxt("btn-ai-write-topic", "✍️ اكتب شرح + رسمة بالدفتر", "✍️ Write Lesson + Diagram");
+    setTxt("btn-ai-mindmap", "🧠 مايند ماب", "🧠 Mind Map");
     setTxt("btn-ai-summarize", "📝 لخّص الصفحة", "📝 Summarize");
     setTxt("btn-ai-explain", "💡 اشرح ببساطة", "💡 Explain Simply");
     setTxt("btn-ai-quiz", "❓ كويز تفاعلي", "❓ Interactive Quiz");
+    setTxt("btn-ai-upload-source", "📎 ارفع ملف / PDF", "📎 Upload File / PDF");
+    setTxt("lbl-ai-web", "🌐 بحث Google", "🌐 Google Search");
     setTxt("btn-ai-send", "اسأل", "Ask");
     setTxt("btn-ai-insert", "↓ إدراج في الصفحة", "↓ Insert into Note");
     const aiInp = $("input-ai-prompt");
@@ -802,6 +805,54 @@
     const aiOutput = $("notes-ai-output");
     const aiResult = $("notes-ai-result");
     const btnAiInsert = $("btn-ai-insert");
+    const btnAiUpload = $("btn-ai-upload-source");
+    const inputAiSource = $("input-ai-source");
+    const sourcesWrap = $("notes-ai-sources");
+    const chkAiWeb = $("chk-ai-web-grounding");
+    let attachedSources = [];
+
+    function renderAttachedSources() {
+      if (!sourcesWrap) return;
+      sourcesWrap.innerHTML = "";
+      sourcesWrap.classList.toggle("hidden", attachedSources.length === 0);
+      attachedSources.forEach((src) => {
+        const chip = document.createElement("span");
+        chip.className = "notes-ai-source-chip";
+        chip.innerHTML = `<span>📄 ${escapeHtml(src.name)}</span><button type="button">×</button>`;
+        chip.querySelector("button").addEventListener("click", () => {
+          attachedSources = attachedSources.filter((x) => x.id !== src.id);
+          renderAttachedSources();
+        });
+        sourcesWrap.appendChild(chip);
+      });
+    }
+
+    if (btnAiUpload && inputAiSource) {
+      btnAiUpload.addEventListener("click", () => inputAiSource.click());
+      inputAiSource.addEventListener("change", async () => {
+        const files = Array.from(inputAiSource.files || []);
+        for (const f of files.slice(0, 4)) {
+          if (f.type && f.type.startsWith("image/")) {
+            const dataUrl = await compressImageFile(f);
+            const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+            if (m) attachedSources.push({ id: uid(), name: f.name, kind: "inline", mime: m[1], data: m[2] });
+          } else if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
+            const b64 = await new Promise((res, rej) => {
+              const r = new FileReader();
+              r.onload = () => res(String(r.result || "").split(",")[1] || "");
+              r.onerror = rej;
+              r.readAsDataURL(f);
+            });
+            if (b64) attachedSources.push({ id: uid(), name: f.name, kind: "inline", mime: "application/pdf", data: b64 });
+          } else {
+            const txt = await f.text();
+            attachedSources.push({ id: uid(), name: f.name, kind: "text", text: txt.slice(0, 24000) });
+          }
+        }
+        renderAttachedSources();
+        inputAiSource.value = "";
+      });
+    }
 
     if (btnAiToggle && aiPanel) {
       btnAiToggle.addEventListener("click", () => {
@@ -873,19 +924,23 @@
       aiResult.appendChild(list);
     }
 
-    async function callGeminiRaw(parts) {
+    async function callGeminiRaw(parts, useWebSearch = false) {
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim();
       if (!apiKey) {
         if (aiKeyRow) aiKeyRow.classList.remove("hidden");
         if (inputGeminiKey) inputGeminiKey.focus();
         return null;
       }
+      const payload = { contents: [{ parts }] };
+      if (useWebSearch) {
+        payload.tools = [{ google_search: {} }];
+      }
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts }] })
+          body: JSON.stringify(payload)
         }
       );
       const json = await res.json();
@@ -908,23 +963,42 @@
       aiOutput.classList.remove("hidden");
       aiResult.textContent = tr("⏳ جاري التحضير...", "⏳ Working on it...");
 
+      const sourceTexts = attachedSources
+        .filter((s) => s.kind === "text")
+        .map((s) => `[Source: ${s.name}]\n${s.text}`)
+        .join("\n\n");
+
       const parts = [{
-        text: `${instruction}\n\nNote Title: ${title}\nNote Content:\n${plainText || "(empty)"}`
+        text: `${instruction}\n\nNote Title: ${title}\nNote Content:\n${plainText || "(empty)"}${sourceTexts ? `\n\nAttached Sources:\n${sourceTexts}` : ""}`
       }];
+      attachedSources.filter((s) => s.kind === "inline").forEach((s) => {
+        parts.push({ inline_data: { mime_type: s.mime, data: s.data } });
+      });
       const imgs = (note && Array.isArray(note.floatingImages)) ? note.floatingImages.slice(0, 2) : [];
       imgs.forEach((im) => {
         const m = String(im.src || "").match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
         if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
       });
 
+      const useWeb = Boolean(chkAiWeb && chkAiWeb.checked) && mode === "text";
+
       try {
-        const reply = await callGeminiRaw(parts);
+        const reply = await callGeminiRaw(parts, useWeb);
         if (reply === null) return;
         if (mode === "quiz") {
           const clean = reply.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
           const parsed = JSON.parse(clean);
           if (Array.isArray(parsed)) {
             renderInteractiveQuiz(parsed);
+            return;
+          }
+        } else if (mode === "mindmap") {
+          const clean = reply.replace(/^```(?:svg|xml)?\s*/i, "").replace(/```$/i, "").trim();
+          const mSvg = clean.match(/<svg[\s\S]*<\/svg>/i);
+          if (mSvg) {
+            const svgUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(mSvg[0]);
+            appendImageElement(svgUrl);
+            aiResult.textContent = tr("✓ تم رسم المايند ماب وإضافتها على الصفحة — اسحبها وكبّرها براحتك!", "✓ Mind Map added to your page — drag & resize freely!");
             return;
           }
         } else if (mode === "write-topic") {
@@ -953,25 +1027,31 @@
         const act = btn.dataset.aiAction;
         if (act === "write-topic") {
           const topic = (inputAiPrompt && inputAiPrompt.value.trim()) || (titleIn && titleIn.value.trim()) || "";
-          if (!topic) {
+          if (!topic && attachedSources.length === 0) {
             if (inputAiPrompt) inputAiPrompt.focus();
             if (aiOutput && aiResult) {
               aiOutput.classList.remove("hidden");
-              aiResult.textContent = tr("اكتب اسم الموضوع في خانة السؤال أولاً (مثلاً: تفاعلات البنزين).", "Type a topic in the prompt box first (e.g. Benzene reactions).");
+              aiResult.textContent = tr("اكتب اسم الموضوع أو ارفع ملف PDF أولاً.", "Type a topic or upload a PDF/file first.");
             }
             return;
           }
           askGemini(
-            `Create a well-structured study note about: "${topic}". Respond ONLY with valid JSON: {"title":"short title","html":"<h3>...</h3><ul><li><b>...</b>...</li></ul>","svgDiagram":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220'>clean educational concept diagram with dark background #131c18, rounded boxes, arrows and readable labels</svg>"}`,
+            `Create a well-structured study note about: "${topic || "the attached sources"}". Respond ONLY with valid JSON: {"title":"short title","html":"<h3>...</h3><ul><li><b>...</b>...</li></ul>","svgDiagram":"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 220'>clean educational concept diagram with dark background #131c18, rounded boxes, arrows and readable labels</svg>"}`,
             "write-topic"
           );
+        } else if (act === "mindmap") {
+          const topic = (inputAiPrompt && inputAiPrompt.value.trim()) || (titleIn && titleIn.value.trim()) || "Study Mind Map";
+          askGemini(
+            `Create a clear, colorful Mind Map SVG for "${topic}" based on the note content and any attached sources. Return ONLY raw <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380">...</svg> with dark background #131c18, a central rounded node, 4-6 colored branch nodes with connecting lines, and short readable labels.`,
+            "mindmap"
+          );
         } else if (act === "summarize") {
-          askGemini(tr("لخّص هذه المذكرة في نقاط واضحة ومرتبة بالعربية:", "Summarize this study note clearly in bullet points:"));
+          askGemini(tr("لخّص هذه المذكرة والمصادر المرفقة في نقاط واضحة ومرتبة:", "Summarize this study note and attached sources clearly in bullet points:"));
         } else if (act === "explain") {
-          askGemini(tr("اشرح محتوى هذه المذكرة (والصور إن وجدت) بأسلوب مبسط وواضح للطالب:", "Explain this study note (and any attached images) simply and clearly:"));
+          askGemini(tr("اشرح محتوى هذه المذكرة والمصادر والصور بأسلوب مبسط وواضح للطالب:", "Explain this study note, sources, and images simply and clearly:"));
         } else if (act === "quiz") {
           askGemini(
-            `Create 4 multiple-choice questions based on this note. Respond ONLY with valid JSON array: [{"q":"question","options":["A","B","C","D"],"answerIndex":0,"explanation":"short why"}]`,
+            `Create 4 multiple-choice questions based on this note and any attached sources. Respond ONLY with valid JSON array: [{"q":"question","options":["A","B","C","D"],"answerIndex":0,"explanation":"short why"}]`,
             "quiz"
           );
         }

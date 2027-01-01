@@ -4315,3 +4315,49 @@ html[dir="ltr"] .dhikr-text {
   background: rgba(224, 122, 95, 0.16);
   color: #f0957d;
 }
+
+
+.notes-ai-web-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.notes-ai-web-toggle input {
+  accent-color: var(--accent);
+}
+
+.notes-ai-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.notes-ai-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(82, 183, 136, 0.35);
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.notes-ai-source-chip button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.9rem;
+  line-height: 1;
+}

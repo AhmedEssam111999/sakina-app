@@ -489,10 +489,18 @@
               </div>
               <div class="notes-ai-actions">
                 <button class="ghost-btn small" type="button" data-ai-action="write-topic" id="btn-ai-write-topic">✍️ اكتب شرح + رسمة بالدفتر</button>
+                <button class="ghost-btn small" type="button" data-ai-action="mindmap" id="btn-ai-mindmap">🧠 مايند ماب</button>
                 <button class="ghost-btn small" type="button" data-ai-action="summarize" id="btn-ai-summarize">📝 لخّص الصفحة</button>
                 <button class="ghost-btn small" type="button" data-ai-action="explain" id="btn-ai-explain">💡 اشرح ببساطة</button>
                 <button class="ghost-btn small" type="button" data-ai-action="quiz" id="btn-ai-quiz">❓ كويز تفاعلي</button>
+                <button class="ghost-btn small" type="button" id="btn-ai-upload-source">📎 ارفع ملف / PDF</button>
+                <input type="file" id="input-ai-source" accept=".pdf,.txt,.md,.csv,image/*" multiple class="hidden" />
+                <label class="notes-ai-web-toggle" title="تفعيل البحث في Google والمصادر">
+                  <input type="checkbox" id="chk-ai-web-grounding" />
+                  <span id="lbl-ai-web">🌐 بحث Google</span>
+                </label>
               </div>
+              <div class="notes-ai-sources hidden" id="notes-ai-sources"></div>
               <form class="notes-ai-prompt-row" id="notes-ai-form">
                 <input type="text" class="notes-search-input" id="input-ai-prompt" placeholder="اسأل Gemini عن أي حاجة في الصفحة أو الصور..." autocomplete="off" />
                 <button class="primary-btn small" type="submit" id="btn-ai-send">اسأل</button>
@@ -723,10 +731,18 @@
               </div>
               <div class="notes-ai-actions">
                 <button class="ghost-btn small" type="button" data-ai-action="write-topic" id="btn-ai-write-topic">✍️ اكتب شرح + رسمة بالدفتر</button>
+                <button class="ghost-btn small" type="button" data-ai-action="mindmap" id="btn-ai-mindmap">🧠 مايند ماب</button>
                 <button class="ghost-btn small" type="button" data-ai-action="summarize" id="btn-ai-summarize">📝 لخّص الصفحة</button>
                 <button class="ghost-btn small" type="button" data-ai-action="explain" id="btn-ai-explain">💡 اشرح ببساطة</button>
                 <button class="ghost-btn small" type="button" data-ai-action="quiz" id="btn-ai-quiz">❓ كويز تفاعلي</button>
+                <button class="ghost-btn small" type="button" id="btn-ai-upload-source">📎 ارفع ملف / PDF</button>
+                <input type="file" id="input-ai-source" accept=".pdf,.txt,.md,.csv,image/*" multiple class="hidden" />
+                <label class="notes-ai-web-toggle" title="تفعيل البحث في Google والمصادر">
+                  <input type="checkbox" id="chk-ai-web-grounding" />
+                  <span id="lbl-ai-web">🌐 بحث Google</span>
+                </label>
               </div>
+              <div class="notes-ai-sources hidden" id="notes-ai-sources"></div>
               <form class="notes-ai-prompt-row" id="notes-ai-form">
                 <input type="text" class="notes-search-input" id="input-ai-prompt" placeholder="اسأل Gemini عن أي حاجة في الصفحة أو الصور..." autocomplete="off" />
                 <button class="primary-btn small" type="submit" id="btn-ai-send">اسأل</button>
