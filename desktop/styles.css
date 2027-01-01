@@ -2529,7 +2529,8 @@ body.is-eid .ramadan-badge-pill {
 .stats-bar-track {
   width: 100%;
   max-width: 34px;
-  flex: 1;
+  height: 118px;
+  flex: 0 0 118px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
