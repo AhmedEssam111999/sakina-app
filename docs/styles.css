@@ -3269,6 +3269,15 @@ body.is-eid .ramadan-badge-pill {
   max-width: 100%;
 }
 
+.stats-bar-col.is-current .stats-bar-lbl {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.stats-bar-col.is-current .stats-bar-track {
+  border-color: rgba(233, 196, 106, 0.55);
+}
+
 @media (max-width: 720px) {
   .stats-period-tabs {
     width: 100%;

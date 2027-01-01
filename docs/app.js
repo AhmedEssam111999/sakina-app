@@ -3568,12 +3568,12 @@
       );
       chartTitle = tr("تفاصيل إنجازك خلال الشهر", "Monthly Progress Breakdown");
       bars = [
-        { label: tr("الصلوات", "Prayers"), score: curTotals.prayers * 4 },
-        { label: tr("الأذكار", "Adhkar"), score: curTotals.adhkar * 3 },
-        { label: tr("المذاكرة", "Study"), score: Math.round(curTotals.focusMins / 15) },
-        { label: tr("المهام", "Tasks"), score: curTotals.todosDone * 3 },
-        { label: tr("الوِرد", "Wird"), score: curTotals.wird * 5 },
-        { label: tr("التسبيح", "Tasbeeh"), score: Math.round(curTotals.tasbeeh / 33) }
+        { label: tr("🕌 صلاة", "🕌 Prayer"), score: curTotals.prayers * 4 },
+        { label: tr("📿 أذكار", "📿 Adhkar"), score: curTotals.adhkar * 3 },
+        { label: tr("📚 مذاكرة", "📚 Study"), score: Math.round(curTotals.focusMins / 15) },
+        { label: tr("✅ مهام", "✅ Tasks"), score: curTotals.todosDone * 3 },
+        { label: tr("📖 وِرد", "📖 Wird"), score: curTotals.wird * 5 },
+        { label: tr("✨ تسبيح", "✨ Tasbeeh"), score: Math.round(curTotals.tasbeeh / 33) }
       ];
     } else if (activeStatsPeriod === "year") {
       curTotals = sumMetricKeys(state.yearlyLog, [curYearKey]);
@@ -3596,12 +3596,12 @@
       subtitle = tr(`ملخص طاعاتك ومذاكرتك في شهر رمضان ${toArabicDigits(activeRKey)} هـ`, `Worship & study summary for Ramadan ${activeRKey} AH`);
       chartTitle = tr("توازن العبادات والمذاكرة في رمضان", "Ramadan Worship & Study Balance");
       bars = [
-        { label: tr("الفروض", "Fard"), score: curTotals.prayers * 4 },
-        { label: tr("التراويح", "Taraweeh"), score: (curTotals.taraweeh || 0) * 6 },
-        { label: tr("الوِرد", "Wird"), score: curTotals.wird * 6 },
-        { label: tr("الأذكار", "Adhkar"), score: curTotals.adhkar * 3 },
-        { label: tr("المذاكرة", "Study"), score: Math.round(curTotals.focusMins / 15) },
-        { label: tr("التسبيح", "Tasbeeh"), score: Math.round(curTotals.tasbeeh / 33) }
+        { label: tr("🕌 فروض", "🕌 Fard"), score: curTotals.prayers * 4 },
+        { label: tr("🌙 تراويح", "🌙 Taraweeh"), score: (curTotals.taraweeh || 0) * 6 },
+        { label: tr("📖 وِرد", "📖 Wird"), score: curTotals.wird * 6 },
+        { label: tr("📿 أذكار", "📿 Adhkar"), score: curTotals.adhkar * 3 },
+        { label: tr("📚 مذاكرة", "📚 Study"), score: Math.round(curTotals.focusMins / 15) },
+        { label: tr("✨ تسبيح", "✨ Tasbeeh"), score: Math.round(curTotals.tasbeeh / 33) }
       ];
     }
 
@@ -3677,7 +3677,7 @@
         <div class="stats-bar-track">
           <div class="stats-bar-fill${b.score === 0 ? " empty" : ""}" style="height:${pct}%"></div>
         </div>
-        <span class="stats-bar-lbl">${b.label}</span>
+        <span class="stats-bar-lbl">${b.isToday ? `★ ${b.label}` : b.label}</span>
       `;
       el.statsBars.appendChild(col);
     });
