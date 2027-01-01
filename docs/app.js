@@ -38,6 +38,8 @@
       quranAutoNext: true,
       quranVolume: 40,
       city: "Cairo,Egypt",
+      customCity: "",
+      lang: "ar",
       todos: [],
       dailyDate: getTodayKey(),
       sessionsCompleted: 0,
@@ -80,7 +82,8 @@
       popupTasbeeh: { phraseKey: "subhan", count: 0, target: 33 },
       celebratedSeasons: {},
       fridaySalawat: { key: null, count: 0 },
-      onboarded: false
+      onboarded: false,
+      welcomeShownV2: false
     };
   }
 
@@ -99,7 +102,6 @@
     targetState.notifiedPrayers = {};
     targetState.notifiedPrePrayers = {};
     targetState.notifiedAdhkarEnding = {};
-    targetState.prayerCache = null;
     if (targetState.tomorrowPriority && targetState.tomorrowPriority.trim()) {
       const nextText = targetState.tomorrowPriority.trim();
       if (!Array.isArray(targetState.todos)) targetState.todos = [];
@@ -144,6 +146,19 @@
 
   const state = loadState();
 
+  const I18N = window.SAKINA_I18N || {
+    applyStatic: () => {},
+    tr: (a) => a,
+    translateExact: (s) => s,
+    PRAYER_NAMES_EN: {},
+    RECITER_NAMES_EN: {},
+    ADHKAR_NOTES_EN: {},
+    STUDY_REMINDERS_EN: []
+  };
+  const isEn = () => state.lang === "en";
+  const tr = (arText, enText) => (state.lang === "en" ? enText : arText);
+  const fmtNum = (num) => (state.lang === "en" ? String(num) : String(num).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]));
+
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -184,6 +199,7 @@
     btnTheme: $("btn-theme"),
     iconSun: $("icon-sun"),
     iconMoon: $("icon-moon"),
+    btnLang: $("btn-lang"),
     btnDeepFocus: $("btn-deep-focus"),
     iconExpand: $("icon-expand"),
     iconCompress: $("icon-compress"),
@@ -277,7 +293,10 @@
 
     // Worship
     selectCity: $("select-city"),
+    btnDetectLocation: $("btn-detect-location"),
     btnRefreshPrayers: $("btn-refresh-prayers"),
+    cityCustomForm: $("city-custom-form"),
+    inputCustomCity: $("input-custom-city"),
     prayerDateLine: $("prayer-date-line"),
     nextPrayerName: $("next-prayer-name"),
     nextPrayerCountdown: $("next-prayer-countdown"),
@@ -430,6 +449,13 @@
     applyTheme(state.theme);
     saveState();
   });
+
+  if (el.btnLang) {
+    el.btnLang.addEventListener("click", () => {
+      applyLanguage(state.lang === "en" ? "ar" : "en");
+      saveState();
+    });
+  }
 
   el.tabStudy.addEventListener("click", () => switchPage("study"));
   el.tabWorship.addEventListener("click", () => switchPage("worship"));
@@ -622,8 +648,8 @@
 
   let toastTimeout = null;
   function showToast(title, msg) {
-    el.toastTitle.textContent = title;
-    el.toastMsg.textContent = msg;
+    el.toastTitle.textContent = isEn() ? I18N.translateExact(title) : title;
+    el.toastMsg.textContent = isEn() ? I18N.translateExact(msg) : msg;
     el.toast.classList.remove("hidden");
     clearTimeout(toastTimeout);
     toastTimeout = setTimeout(() => {
@@ -637,17 +663,19 @@
   });
 
   function sendBrowserNotification(title, body) {
+    const outTitle = isEn() ? I18N.translateExact(title) : title;
+    const outBody = isEn() ? I18N.translateExact(body) : body;
     if (window.sakinaDesktop && typeof window.sakinaDesktop.showNotification === "function") {
-      window.sakinaDesktop.showNotification(title, body);
+      window.sakinaDesktop.showNotification(outTitle, outBody);
       return;
     }
     if (window.SakinaAndroid && typeof window.SakinaAndroid.showNotification === "function") {
-      window.SakinaAndroid.showNotification(title, body);
+      window.SakinaAndroid.showNotification(outTitle, outBody);
       return;
     }
     if (!("Notification" in window)) return;
     if (Notification.permission === "granted") {
-      new Notification(title, { body });
+      new Notification(outTitle, { body: outBody });
     }
   }
 
@@ -689,6 +717,48 @@
     el.modeFocus.classList.toggle("active", timer.mode === "focus");
     if (el.modeFlow) el.modeFlow.classList.toggle("active", isFlow);
     el.modeBreak.classList.toggle("active", isBreak);
+
+    el.timerStateLabel.textContent = isBreak
+      ? tr("وقت الراحة", "Break Time")
+      : (isFlow ? tr("استرسال مفتوح", "Open Flowtime") : tr("جلسة مذاكرة", "Focus Session"));
+    if (!timer.running) {
+      if (isFlow) {
+        const minM = state.flowMinMins || 20;
+        el.timerSubHint.textContent = tr(`الحد الأدنى لفك القفل: ${minM} دقيقة`, `Minimum lock: ${minM} min`);
+      } else {
+        el.timerSubHint.textContent = isBreak
+          ? tr("استرخِ قليلاً وأرح عينيك", "Relax & rest your eyes")
+          : tr("استعن بالله وابدأ", "Seek Allah's help & begin");
+      }
+    } else if (isFlow) {
+      const minSecs = (state.flowMinMins || 20) * 60;
+      if (focusSessionLocked && timer.elapsedSeconds < minSecs) {
+        const remMins = Math.ceil((minSecs - timer.elapsedSeconds) / 60);
+        el.timerSubHint.textContent = tr(
+          `وضع الاسترسال • متبقي ${remMins} د لإمكانية الإنهاء`,
+          `Flowtime • ${remMins}m left to unlock`
+        );
+      } else {
+        el.timerSubHint.textContent = tr("في وضع الاسترسال — اضغط إنهاء عند الاكتفاء", "In Flowtime — tap Finish when done");
+      }
+    } else {
+      const breakHintsEn = [
+        "Istighfar (33x) • Rest your eyes & drink water",
+        "SubhanAllah wa bihamdihi • Breathe calmly",
+        "Send Salawat upon the Prophet ﷺ • Stretch a little"
+      ];
+      el.timerSubHint.textContent = isBreak
+        ? (isEn() ? breakHintsEn[state.cycleCount % breakHintsEn.length] : BREAK_DHIKR_HINTS[state.cycleCount % BREAK_DHIKR_HINTS.length])
+        : (state.pinnedTask ? `${tr("هدفك", "Goal")}: ${state.pinnedTask}` : tr("اللهم بارك في هذا الوقت", "May Allah bless this time"));
+    }
+
+    el.iconPlay.classList.toggle("hidden", timer.running);
+    el.iconPause.classList.toggle("hidden", !timer.running);
+    if (isFlow && timer.running) {
+      el.labelStartBtn.textContent = tr("إنهاء الجلسة", "Finish");
+    } else {
+      el.labelStartBtn.textContent = timer.running ? tr("إيقاف مؤقت", "Pause") : tr("ابدأ", "Start");
+    }
 
     el.timerStateLabel.textContent = isBreak ? "وقت الراحة" : (isFlow ? "استرسال مفتوح" : "جلسة مذاكرة");
     if (!timer.running) {
@@ -1121,7 +1191,8 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `reciter-option${key === activeKey ? " active" : ""}`;
-      btn.textContent = item.name;
+      const displayName = (isEn() && I18N.RECITER_NAMES_EN && I18N.RECITER_NAMES_EN[key]) ? I18N.RECITER_NAMES_EN[key] : item.name;
+      btn.textContent = displayName;
       if (key === activeKey) {
         const chk = document.createElement("span");
         chk.textContent = "✓";
@@ -1159,23 +1230,34 @@
     el.btnQuranToggle.classList.toggle("playing", quranPlaying);
     el.quranIconPlay.classList.toggle("hidden", quranPlaying);
     el.quranIconPause.classList.toggle("hidden", !quranPlaying);
-    el.quranBtnLabel.textContent = quranPlaying ? "إيقاف" : "تشغيل";
+    el.quranBtnLabel.textContent = quranPlaying ? tr("إيقاف", "Pause") : tr("تشغيل", "Play");
 
     const { key: activeKey, obj: reciterObj } = getReciterObj(state.reciter);
     if (state.reciter !== activeKey) state.reciter = activeKey;
-    const reciterName = reciterObj ? reciterObj.name : "مشاري راشد العفاسي";
+    const reciterName = (isEn() && I18N.RECITER_NAMES_EN && I18N.RECITER_NAMES_EN[activeKey])
+      ? I18N.RECITER_NAMES_EN[activeKey]
+      : (reciterObj ? reciterObj.name : "مشاري راشد العفاسي");
     if (el.reciterCurrentName) {
       el.reciterCurrentName.textContent = reciterName;
     }
 
     if (quranPlaying) {
-      const modeNote = quranIsOffline ? " (بدون نت)" : "";
-      el.quranStatusText.textContent = `جاري الاستماع: سورة ${getSelectedSurahName()} — ${reciterName}${modeNote}`;
+      const modeNote = quranIsOffline ? tr(" (بدون نت)", " (Offline)") : "";
+      el.quranStatusText.textContent = tr(
+        `جاري الاستماع: سورة ${getSelectedSurahName()} — ${reciterName}${modeNote}`,
+        `Playing: ${getSelectedSurahName()} — ${reciterName}${modeNote}`
+      );
       el.quranProgressWrap.classList.remove("hidden");
     } else if (quranIsOffline) {
-      el.quranStatusText.textContent = `سورة ${getSelectedSurahName()} محفوظة وتعمل بدون إنترنت`;
+      el.quranStatusText.textContent = tr(
+        `سورة ${getSelectedSurahName()} محفوظة وتعمل بدون إنترنت`,
+        `${getSelectedSurahName()} saved for offline listening`
+      );
     } else {
-      el.quranStatusText.textContent = "متوقف — اختر القارئ والسورة إذا أردت التشغيل";
+      el.quranStatusText.textContent = tr(
+        "متوقف — اختر القارئ والسورة إذا أردت التشغيل",
+        "Stopped — pick a reciter and Surah to listen"
+      );
     }
   }
 
@@ -1715,7 +1797,9 @@
   });
 
   function renderNiyyahQuote() {
-    const quotes = window.APP_DATA.studyReminders;
+    const quotes = isEn() && I18N.STUDY_REMINDERS_EN && I18N.STUDY_REMINDERS_EN.length
+      ? I18N.STUDY_REMINDERS_EN
+      : window.APP_DATA.studyReminders;
     const idx = new Date().getDate() % quotes.length;
     el.niyyahQuote.textContent = quotes[idx];
   }
@@ -1738,7 +1822,7 @@
     const clean = timeStr.split(" ")[0];
     const [hStr, mStr] = clean.split(":");
     let h = parseInt(hStr, 10);
-    const period = h >= 12 ? "م" : "ص";
+    const period = isEn() ? (h >= 12 ? "PM" : "AM") : (h >= 12 ? "م" : "ص");
     h = h % 12 || 12;
     return `${h}:${mStr} ${period}`;
   }
@@ -1751,13 +1835,13 @@
       const target = parseTime24ToTodayDate(timings[key]);
       if (target > now) {
         const meta = PRAYER_LABELS.find((p) => p.key === key);
-        return { key, name: meta.name, target };
+        const name = (isEn() && I18N.PRAYER_NAMES_EN && I18N.PRAYER_NAMES_EN[key]) || meta.name;
+        return { key, name, target };
       }
     }
-    // Next is tomorrow's Fajr
     const tomorrowFajr = parseTime24ToTodayDate(timings.Fajr);
     tomorrowFajr.setDate(tomorrowFajr.getDate() + 1);
-    return { key: "Fajr", name: "الفجر", target: tomorrowFajr };
+    return { key: "Fajr", name: tr("الفجر", "Fajr"), target: tomorrowFajr };
   }
 
   function updateNextPrayerCountdown() {
@@ -1958,7 +2042,7 @@
       if (isRamadan) {
         const juzNum = Math.min(30, Math.max(1, Number(season.day) || 1));
         el.btnRamadanJuz.dataset.juz = String(juzNum);
-        el.btnRamadanJuz.textContent = `جزء اليوم: ${toArabicDigits(juzNum)}`;
+        el.btnRamadanJuz.textContent = tr(`جزء اليوم: ${toArabicDigits(juzNum)}`, `Today's Juz: ${juzNum}`);
         el.btnRamadanJuz.classList.remove("hidden");
       } else {
         el.btnRamadanJuz.classList.add("hidden");
@@ -2056,13 +2140,13 @@
 
       const nameSpan = document.createElement("span");
       nameSpan.className = "prayer-name";
-      nameSpan.textContent = p.name;
+      nameSpan.textContent = (isEn() && I18N.PRAYER_NAMES_EN && I18N.PRAYER_NAMES_EN[p.key]) || p.name;
       left.appendChild(nameSpan);
 
       if (isNext) {
         const badge = document.createElement("span");
         badge.className = "prayer-badge-next";
-        badge.textContent = "القادمة";
+        badge.textContent = tr("القادمة", "Next");
         left.appendChild(badge);
       }
 
@@ -2080,35 +2164,142 @@
     if (timings) scheduleAndroidPrayerAlarms(timings);
   }
 
+  function getCalcMethodByCountry(countryCode = "", cityStr = "") {
+    const cc = String(countryCode || "").toUpperCase();
+    const low = String(cityStr || "").toLowerCase();
+    if (cc === "EG" || low.includes("egypt")) return 5;
+    if (cc === "SA" || low.includes("saudi")) return 4;
+    if (["AE", "QA", "KW", "BH", "OM"].includes(cc) || low.includes("emirates") || low.includes("dubai")) return 8;
+    if (cc === "TR" || low.includes("turkey")) return 13;
+    if (["US", "CA"].includes(cc) || low.includes("united states") || low.includes("canada")) return 2;
+    if (cc === "FR" || low.includes("france")) return 12;
+    if (["SG", "MY", "ID"].includes(cc) || low.includes("malaysia") || low.includes("indonesia")) return 11;
+    if (["PK", "IN", "BD"].includes(cc)) return 1;
+    return 3;
+  }
+
+  async function resolveAutoLocation() {
+    try {
+      const res = await fetch("https://ipwho.is/?fields=success,city,country,country_code,latitude,longitude");
+      if (res.ok) {
+        const d = await res.json();
+        if (d && d.success && typeof d.latitude === "number" && typeof d.longitude === "number") {
+          return {
+            lat: d.latitude,
+            lng: d.longitude,
+            countryCode: d.country_code || "",
+            label: [d.city, d.country].filter(Boolean).join(", ") || "Auto"
+          };
+        }
+      }
+    } catch {
+      // fallback to browser geolocation
+    }
+    if (navigator.geolocation) {
+      return await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            countryCode: "",
+            label: tr("موقعي الحالي", "My Location")
+          }),
+          reject,
+          { timeout: 6000, maximumAge: 600000 }
+        );
+      });
+    }
+    throw new Error("Location unavailable");
+  }
+
+  function syncCitySelectUI() {
+    if (!el.selectCity) return;
+    if (state.city && state.city.startsWith("custom:")) {
+      const label = state.city.slice(7);
+      let opt = el.selectCity.querySelector('option[data-custom-saved="1"]');
+      if (!opt) {
+        opt = document.createElement("option");
+        opt.dataset.customSaved = "1";
+        const customPromptOpt = el.selectCity.querySelector('option[value="custom"]');
+        el.selectCity.insertBefore(opt, customPromptOpt);
+      }
+      opt.value = state.city;
+      opt.textContent = `📍 ${label}`;
+      el.selectCity.value = state.city;
+      if (el.inputCustomCity) el.inputCustomCity.value = label;
+    } else if (el.selectCity.querySelector(`option[value="${state.city}"]`)) {
+      el.selectCity.value = state.city;
+    } else {
+      el.selectCity.value = "Cairo,Egypt";
+    }
+  }
+
+  function formatHijriHeader(hijri, locPrefix = "") {
+    if (!hijri) return locPrefix || "";
+    const datePart = isEn()
+      ? `${hijri.weekday?.en || ""} • ${hijri.day} ${hijri.month?.en || ""} ${hijri.year} AH`
+      : `${hijri.weekday?.ar || ""} • ${hijri.day} ${hijri.month?.ar || ""} ${hijri.year} هـ`;
+    return locPrefix ? `📍 ${locPrefix} • ${datePart}` : datePart;
+  }
+
   async function fetchPrayerTimes(force = false) {
     const today = getTodayKey();
-    if (
-      !force &&
+    const hasCityCache = Boolean(
       state.prayerCache &&
-      state.prayerCache.date === today &&
+      state.prayerCache.timings &&
       state.prayerCache.city === state.city
-    ) {
-      renderPrayers(state.prayerCache.timings, state.prayerCache.hijriLabel);
+    );
+    if (!force && hasCityCache && state.prayerCache.date === today) {
+      const cachedHdr = state.prayerCache.hijriData
+        ? formatHijriHeader(state.prayerCache.hijriData, state.prayerCache.locationLabel || "")
+        : state.prayerCache.hijriLabel;
+      renderPrayers(state.prayerCache.timings, cachedHdr);
       return;
     }
 
-    const [city, country] = state.city.split(",");
-    el.prayerDateLine.textContent = "جاري تحديث مواقيت الصلاة...";
+    if (hasCityCache && !currentTimings) {
+      renderPrayers(
+        state.prayerCache.timings,
+        tr("معروض آخر تحديث — جاري التحديث...", "Showing cached times — updating...")
+      );
+    } else {
+      el.prayerDateLine.textContent = tr("جاري تحديث مواقيت الصلاة...", "Updating prayer times...");
+    }
 
     try {
-      const url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=5`;
+      let url = "";
+      let locLabel = "";
+      if (state.city === "auto") {
+        const loc = await resolveAutoLocation();
+        const method = getCalcMethodByCountry(loc.countryCode, loc.label);
+        const ts = Math.floor(Date.now() / 1000);
+        url = `https://api.aladhan.com/v1/timings/${ts}?latitude=${loc.lat}&longitude=${loc.lng}&method=${method}`;
+        locLabel = loc.label;
+      } else if (state.city && state.city.startsWith("custom:")) {
+        const addr = state.city.slice(7).trim();
+        const method = getCalcMethodByCountry("", addr);
+        url = `https://api.aladhan.com/v1/timingsByAddress?address=${encodeURIComponent(addr)}&method=${method}`;
+        locLabel = addr;
+      } else {
+        const [city, country] = (state.city || "Cairo,Egypt").split(",");
+        const method = getCalcMethodByCountry("", country);
+        url = `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=${method}`;
+      }
+
       const res = await fetch(url);
       if (!res.ok) throw new Error("API error");
       const json = await res.json();
       const timings = json.data.timings;
       const hijri = json.data.date.hijri;
-      const hijriLabel = `${hijri.weekday.ar} • ${hijri.day} ${hijri.month.ar} ${hijri.year} هـ`;
+      const hijriLabel = formatHijriHeader(hijri, locLabel);
 
       state.prayerCache = {
         date: today,
         city: state.city,
+        locationLabel: locLabel,
         timings,
         hijriLabel,
+        hijriData: hijri,
         hijriDay: Number(hijri.day || 0),
         hijriMonth: Number(hijri.month && hijri.month.number ? hijri.month.number : 0),
         hijriYear: Number(hijri.year || 0)
@@ -2117,8 +2308,20 @@
       updateRamadanUI();
       renderPrayers(timings, hijriLabel);
     } catch {
-      el.prayerDateLine.textContent = "تعذر جلب المواقيت الآن — يمكنك استخدام قائمة الصلوات يدوياً";
-      renderPrayers(null, null);
+      if (hasCityCache) {
+        const cachedDate = state.prayerCache.date ? ` (${state.prayerCache.date})` : "";
+        const loc = state.prayerCache.locationLabel ? `📍 ${state.prayerCache.locationLabel} • ` : "";
+        renderPrayers(
+          state.prayerCache.timings,
+          `${loc}${tr("بدون إنترنت — آخر تحديث محفوظ", "Offline — last saved times")}${cachedDate}`
+        );
+      } else {
+        el.prayerDateLine.textContent = tr(
+          "تعذر جلب المواقيت الآن — يمكنك استخدام قائمة الصلوات يدوياً",
+          "Could not load prayer times — check your city or connection"
+        );
+        renderPrayers(null, null);
+      }
     }
   }
 
@@ -2129,10 +2332,42 @@
   }
 
   el.selectCity.addEventListener("change", () => {
-    state.city = el.selectCity.value;
+    const val = el.selectCity.value;
+    if (val === "custom") {
+      if (el.cityCustomForm) {
+        el.cityCustomForm.classList.remove("hidden");
+        if (el.inputCustomCity) el.inputCustomCity.focus();
+      }
+      return;
+    }
+    if (el.cityCustomForm) el.cityCustomForm.classList.add("hidden");
+    state.city = val;
     saveState();
     fetchPrayerTimes(true);
   });
+
+  if (el.btnDetectLocation) {
+    el.btnDetectLocation.addEventListener("click", () => {
+      if (el.cityCustomForm) el.cityCustomForm.classList.add("hidden");
+      state.city = "auto";
+      syncCitySelectUI();
+      saveState();
+      fetchPrayerTimes(true);
+    });
+  }
+
+  if (el.cityCustomForm) {
+    el.cityCustomForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const addr = (el.inputCustomCity && el.inputCustomCity.value.trim()) || "";
+      if (!addr) return;
+      state.city = `custom:${addr}`;
+      syncCitySelectUI();
+      el.cityCustomForm.classList.add("hidden");
+      saveState();
+      fetchPrayerTimes(true);
+    });
+  }
 
   el.btnRefreshPrayers.addEventListener("click", () => {
     fetchPrayerTimes(true);
@@ -2204,12 +2439,13 @@
     evening: "أذكار المساء",
     studyExams: "أذكار المذاكرة والامتحانات",
     repentance: "أدعية التوبة إلى الله",
+    work: "أدعية العمل والتوكل",
     afterPrayer: "أذكار بعد الصلاة",
     sleep: "أذكار النوم",
     tasbeeh: "التسابيح السريعة"
   };
 
-  const AUTO_REFRESH_ON_COMPLETE = new Set(["afterPrayer", "tasbeeh", "studyExams", "repentance"]);
+  const AUTO_REFRESH_ON_COMPLETE = new Set(["afterPrayer", "tasbeeh", "studyExams", "repentance", "work"]);
 
   function renderAdhkar(justCompletedAction = false) {
     const items = window.APP_DATA.adhkarCategories[activeAdhkarCategory] || [];
@@ -2236,7 +2472,9 @@
 
       const virtue = document.createElement("span");
       virtue.className = "dhikr-virtue";
-      virtue.textContent = item.note;
+      virtue.textContent = (isEn() && I18N.ADHKAR_NOTES_EN && I18N.ADHKAR_NOTES_EN[item.id])
+        ? I18N.ADHKAR_NOTES_EN[item.id]
+        : item.note;
 
       const actions = document.createElement("div");
       actions.className = "dhikr-actions";
@@ -2394,8 +2632,11 @@
       return;
     }
     const sObj = surahsList.find((s) => Number(s.number) === Number(bm.surah));
-    const sName = sObj ? sObj.name : `سورة ${bm.surah}`;
-    el.btnResumeBookmark.textContent = `متابعة: ${sName} • ص ${toArabicDigits(bm.page)}`;
+    const sName = sObj ? sObj.name : `${tr("سورة", "Surah")} ${bm.surah}`;
+    el.btnResumeBookmark.textContent = tr(
+      `متابعة: ${sName} • ص ${toArabicDigits(bm.page)}`,
+      `Resume: ${sName} • p.${bm.page}`
+    );
     el.btnResumeBookmark.classList.remove("hidden");
   }
 
@@ -2466,7 +2707,9 @@
     el.btnNextPage.disabled = p >= 604;
     if (el.btnBottomPrevPage) el.btnBottomPrevPage.disabled = p <= 1;
     if (el.btnBottomNextPage) el.btnBottomNextPage.disabled = p >= 604;
-    if (el.mushafBottomPageLabel) el.mushafBottomPageLabel.textContent = `${toArabicDigits(p)} / ٦٠٤`;
+    if (el.mushafBottomPageLabel) {
+      el.mushafBottomPageLabel.textContent = isEn() ? `${p} / 604` : `${toArabicDigits(p)} / ٦٠٤`;
+    }
 
     if (dir || p !== prevPage) {
       const animDir = dir || (p > prevPage ? "next" : "prev");
@@ -2503,8 +2746,11 @@
       saveState();
     }
 
-    el.mushafSurahTitle.textContent = `صفحة ${toArabicDigits(p)} من ٦٠٤`;
-    el.mushafSurahMeta.textContent = `${surahNamesOnPage.join(" • ")} — اضغط على أي آية أو «حفظ علامة» لتثبيت الوقوف`;
+    el.mushafSurahTitle.textContent = tr(`صفحة ${toArabicDigits(p)} من ٦٠٤`, `Page ${p} of 604`);
+    el.mushafSurahMeta.textContent = tr(
+      `${surahNamesOnPage.join(" • ")} — اضغط على أي آية أو «حفظ علامة» لتثبيت الوقوف`,
+      `${surahNamesOnPage.join(" • ")} — tap any Ayah or Save Mark to bookmark`
+    );
     el.mushafBismillah.classList.add("hidden");
     el.mushafAyahs.innerHTML = "";
 
@@ -2719,12 +2965,12 @@
       const fri = new Date(now);
       fri.setDate(fri.getDate() + 1);
       const key = `${fri.getFullYear()}-${String(fri.getMonth() + 1).padStart(2, "0")}-${String(fri.getDate()).padStart(2, "0")}`;
-      return { active: true, label: "ليلة الجمعة", fridayKey: key };
+      return { active: true, label: tr("ليلة الجمعة", "Friday Night"), fridayKey: key };
     }
 
     if (day === 5 && now < maghribToday) {
       const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-      return { active: true, label: "يوم الجمعة", fridayKey: key };
+      return { active: true, label: tr("يوم الجمعة", "Friday"), fridayKey: key };
     }
 
     return { active: false, label: "", fridayKey: null };
@@ -2749,8 +2995,8 @@
     if (el.fridaySalawatLabel) el.fridaySalawatLabel.textContent = info.label;
     if (el.fridaySalawatCount) {
       el.fridaySalawatCount.textContent = cnt >= 100
-        ? `✓ ${toArabicDigits(cnt)}`
-        : `${toArabicDigits(cnt)} / ١٠٠`;
+        ? `✓ ${fmtNum(cnt)}`
+        : `${fmtNum(cnt)} / ${fmtNum(100)}`;
     }
     if (el.btnFridaySalawatTap) {
       el.btnFridaySalawatTap.classList.toggle("is-done", cnt >= 100);
@@ -2760,8 +3006,14 @@
     if (!fridaySalawatNotifiedThisRun) {
       fridaySalawatNotifiedThisRun = true;
       setTimeout(() => {
-        showToast("صلِّ على محمد ﷺ", `${info.label} — أكثر من الصلاة على النبي ﷺ (وردك الخاص متاح أعلى الشاشة).`);
-        sendBrowserNotification("صلِّ على محمد ﷺ", `${info.label} — لا تنسَ الإكثار من الصلاة على النبي ﷺ قبل مغرب الجمعة.`);
+        showToast(
+          tr("صلِّ على محمد ﷺ", "Send Blessings on the Prophet ﷺ"),
+          tr(`${info.label} — أكثر من الصلاة على النبي ﷺ (وردك الخاص متاح أعلى الشاشة).`, `${info.label} — send abundant salawat upon the Prophet ﷺ (counter available at the top).`)
+        );
+        sendBrowserNotification(
+          tr("صلِّ على محمد ﷺ", "Send Blessings on the Prophet ﷺ"),
+          tr(`${info.label} — لا تنسَ الإكثار من الصلاة على النبي ﷺ قبل مغرب الجمعة.`, `${info.label} — remember to send salawat before Friday Maghrib.`)
+        );
       }, 1500);
     }
   }
@@ -3194,12 +3446,17 @@
         adhkar += v.adhkar || 0;
       }
     });
-    el.weeklyBarakahText.textContent = `${mins} د مذاكرة • ${prayers} صلاة • ${adhkar} قسم أذكار`;
+    el.weeklyBarakahText.textContent = tr(
+      `${mins} د مذاكرة • ${prayers} صلاة • ${adhkar} قسم أذكار`,
+      `${mins}m study • ${prayers} prayers • ${adhkar} adhkar`
+    );
   }
 
   let activeStatsPeriod = "week";
   const WEEK_DAY_NAMES = ["السبت", "الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"];
+  const WEEK_DAY_NAMES_EN = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
   const MONTH_SHORT_NAMES = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  const MONTH_SHORT_NAMES_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   function getSatToFriBounds(weeksAgo = 0) {
     const now = new Date();
@@ -3270,39 +3527,45 @@
     let chartTitle = "";
     let bars = [];
 
+    const dayLabels = isEn() ? WEEK_DAY_NAMES_EN : WEEK_DAY_NAMES;
+    const monthLabels = isEn() ? MONTH_SHORT_NAMES_EN : MONTH_SHORT_NAMES;
+
     if (activeStatsPeriod === "week") {
       const curKeys = getSatToFriBounds(0);
       const prevKeys = getSatToFriBounds(1);
       curTotals = sumMetricKeys(state.weeklyLog, curKeys);
       prevTotals = sumMetricKeys(state.weeklyLog, prevKeys);
       hasPrev = hasAnyActivity(prevTotals);
-      subtitle = "ملخص الأسبوع الحالي (من السبت إلى الجمعة) ومقارنته بالأسبوع السابق";
-      chartTitle = "النشاط اليومي (السبت — الجمعة)";
+      subtitle = tr("ملخص الأسبوع الحالي (من السبت إلى الجمعة) ومقارنته بالأسبوع السابق", "Current week summary (Sat–Fri) compared to last week");
+      chartTitle = tr("النشاط اليومي (السبت — الجمعة)", "Daily Activity (Sat — Fri)");
       bars = curKeys.map((k, idx) => {
         const v = (state.weeklyLog && state.weeklyLog[k]) || { focusMins: 0, prayers: 0, adhkar: 0, todosDone: 0, wird: 0, tasbeeh: 0 };
-        return { label: WEEK_DAY_NAMES[idx], score: computeCompositeScore(v), isToday: k === todayKey };
+        return { label: dayLabels[idx], score: computeCompositeScore(v), isToday: k === todayKey };
       });
     } else if (activeStatsPeriod === "month") {
       curTotals = sumMetricKeys(state.monthlyLog, [curMonthKey]);
       prevTotals = sumMetricKeys(state.monthlyLog, [prevMonthKey]);
       hasPrev = hasAnyActivity(prevTotals);
-      subtitle = `إحصائيات شهر ${MONTH_SHORT_NAMES[now.getMonth()]} ${toArabicDigits(now.getFullYear())} مقارنةً بالشهر الماضي`;
-      chartTitle = "تفاصيل إنجازك خلال الشهر";
+      subtitle = tr(
+        `إحصائيات شهر ${MONTH_SHORT_NAMES[now.getMonth()]} ${toArabicDigits(now.getFullYear())} مقارنةً بالشهر الماضي`,
+        `${MONTH_SHORT_NAMES_EN[now.getMonth()]} ${now.getFullYear()} stats compared to last month`
+      );
+      chartTitle = tr("تفاصيل إنجازك خلال الشهر", "Monthly Progress Breakdown");
       bars = [
-        { label: "الصلوات", score: curTotals.prayers * 4 },
-        { label: "الأذكار", score: curTotals.adhkar * 3 },
-        { label: "المذاكرة", score: Math.round(curTotals.focusMins / 15) },
-        { label: "المهام", score: curTotals.todosDone * 3 },
-        { label: "الوِرد", score: curTotals.wird * 5 },
-        { label: "التسبيح", score: Math.round(curTotals.tasbeeh / 33) }
+        { label: tr("الصلوات", "Prayers"), score: curTotals.prayers * 4 },
+        { label: tr("الأذكار", "Adhkar"), score: curTotals.adhkar * 3 },
+        { label: tr("المذاكرة", "Study"), score: Math.round(curTotals.focusMins / 15) },
+        { label: tr("المهام", "Tasks"), score: curTotals.todosDone * 3 },
+        { label: tr("الوِرد", "Wird"), score: curTotals.wird * 5 },
+        { label: tr("التسبيح", "Tasbeeh"), score: Math.round(curTotals.tasbeeh / 33) }
       ];
     } else if (activeStatsPeriod === "year") {
       curTotals = sumMetricKeys(state.yearlyLog, [curYearKey]);
       prevTotals = sumMetricKeys(state.yearlyLog, [prevYearKey]);
       hasPrev = hasAnyActivity(prevTotals);
-      subtitle = `ملخص عام ${toArabicDigits(now.getFullYear())} بالكامل`;
-      chartTitle = "النشاط الشهري خلال السنة";
-      bars = MONTH_SHORT_NAMES.map((mName, idx) => {
+      subtitle = tr(`ملخص عام ${toArabicDigits(now.getFullYear())} بالكامل`, `Full summary for ${now.getFullYear()}`);
+      chartTitle = tr("النشاط الشهري خلال السنة", "Monthly Activity This Year");
+      bars = monthLabels.map((mName, idx) => {
         const mKey = `${curYearKey}-${String(idx + 1).padStart(2, "0")}`;
         const v = (state.monthlyLog && state.monthlyLog[mKey]) || { focusMins: 0, prayers: 0, adhkar: 0, todosDone: 0, wird: 0, tasbeeh: 0 };
         return { label: mName, score: computeCompositeScore(v), isToday: mKey === curMonthKey };
@@ -3314,15 +3577,15 @@
       curTotals = sumMetricKeys(state.ramadanLog, [activeRKey]);
       prevTotals = sumMetricKeys(state.ramadanLog, [prevRKey]);
       hasPrev = hasAnyActivity(prevTotals);
-      subtitle = `ملخص طاعاتك ومذاكرتك في شهر رمضان ${toArabicDigits(activeRKey)} هـ`;
-      chartTitle = "توازن العبادات والمذاكرة في رمضان";
+      subtitle = tr(`ملخص طاعاتك ومذاكرتك في شهر رمضان ${toArabicDigits(activeRKey)} هـ`, `Worship & study summary for Ramadan ${activeRKey} AH`);
+      chartTitle = tr("توازن العبادات والمذاكرة في رمضان", "Ramadan Worship & Study Balance");
       bars = [
-        { label: "الفروض", score: curTotals.prayers * 4 },
-        { label: "التراويح", score: (curTotals.taraweeh || 0) * 6 },
-        { label: "الوِرد", score: curTotals.wird * 6 },
-        { label: "الأذكار", score: curTotals.adhkar * 3 },
-        { label: "المذاكرة", score: Math.round(curTotals.focusMins / 15) },
-        { label: "التسبيح", score: Math.round(curTotals.tasbeeh / 33) }
+        { label: tr("الفروض", "Fard"), score: curTotals.prayers * 4 },
+        { label: tr("التراويح", "Taraweeh"), score: (curTotals.taraweeh || 0) * 6 },
+        { label: tr("الوِرد", "Wird"), score: curTotals.wird * 6 },
+        { label: tr("الأذكار", "Adhkar"), score: curTotals.adhkar * 3 },
+        { label: tr("المذاكرة", "Study"), score: Math.round(curTotals.focusMins / 15) },
+        { label: tr("التسبيح", "Tasbeeh"), score: Math.round(curTotals.tasbeeh / 33) }
       ];
     }
 
@@ -3427,7 +3690,7 @@
     const minsLeft = Math.floor((next.target - new Date()) / 60000);
     if (minsLeft >= 10 && minsLeft <= 90) {
       const suggested = Math.max(5, minsLeft - 5);
-      el.btnPrayerAnchor.textContent = `جلسة قبل ${next.name} (${suggested} د)`;
+      el.btnPrayerAnchor.textContent = tr(`جلسة قبل ${next.name} (${suggested} د)`, `Session before ${next.name} (${suggested}m)`);
       el.btnPrayerAnchor.dataset.mins = String(suggested);
       el.btnPrayerAnchor.classList.remove("hidden");
     } else {
@@ -3444,7 +3707,7 @@
     cutoff.setDate(cutoff.getDate() - 6);
     const cutoffKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, "0")}-${String(cutoff.getDate()).padStart(2, "0")}`;
     const last7 = dates.filter((d) => d >= cutoffKey).length;
-    el.wirdStreak.textContent = last7 > 0 ? `(${last7}/7 أيام)` : "";
+    el.wirdStreak.textContent = last7 > 0 ? tr(`(${last7}/7 أيام)`, `(${last7}/7 days)`) : "";
   }
 
   el.btnPrayerAnchor.addEventListener("click", () => {
@@ -3453,7 +3716,10 @@
     el.inputFocusMins.value = String(mins);
     applyDurationInputs();
     setTimerMode("focus", false);
-    showToast("تم ضبط الجلسة", `ستنتهي قبل صلاة ${getNextPrayerInfo(currentTimings)?.name || ""} بـ 5 دقائق.`);
+    showToast(
+      tr("تم ضبط الجلسة", "Session Scheduled"),
+      tr(`ستنتهي قبل صلاة ${getNextPrayerInfo(currentTimings)?.name || ""} بـ 5 دقائق.`, `Ends 5 minutes before ${getNextPrayerInfo(currentTimings)?.name || "prayer"}.`)
+    );
   });
 
   if (el.btnRamadanJuz) {
@@ -3461,7 +3727,10 @@
       const juz = Math.min(30, Math.max(1, Number(el.btnRamadanJuz.dataset.juz) || 1));
       const startPage = JUZ_START_PAGES[juz - 1] || 1;
       loadMushafPage(startPage);
-      showToast(`جزء اليوم — الجزء ${toArabicDigits(juz)}`, `تم الانتقال إلى صفحة ${toArabicDigits(startPage)} من المصحف.`);
+      showToast(
+        tr(`جزء اليوم — الجزء ${toArabicDigits(juz)}`, `Today's Juz — Juz ${juz}`),
+        tr(`تم الانتقال إلى صفحة ${toArabicDigits(startPage)} من المصحف.`, `Navigated to Mushaf page ${startPage}.`)
+      );
     });
   }
 
@@ -3513,7 +3782,8 @@
     el.toggleQuranLoop.checked = state.quranLoop;
     if (el.toggleQuranAutoNext) el.toggleQuranAutoNext.checked = state.quranAutoNext !== false;
     el.quranVolume.value = state.quranVolume;
-    el.selectCity.value = state.city;
+    syncCitySelectUI();
+    applyLanguage(state.lang || "ar");
     el.checkDuha.checked = Boolean(state.sunnahDone.duha);
     if (el.checkShaf) el.checkShaf.checked = Boolean(state.sunnahDone.shaf);
     el.checkWitr.checked = Boolean(state.sunnahDone.witr);
@@ -3558,12 +3828,76 @@
         const text = await file.text();
         const parsed = JSON.parse(text);
         if (!parsed || typeof parsed !== "object") throw new Error("Invalid backup");
-        Object.assign(state, defaultState(), parsed);
-        saveState();
-        showToast("تم استيراد البيانات", "تمت استعادة مهامك ووردك وإعداداتك بنجاح.");
-        setTimeout(() => location.reload(), 600);
+
+        const doMerge = window.confirm(
+          tr(
+            "اضغط OK لـ (دمج ذكي) يجمع مهامك وإحصائياتك بين الموبايل واللابتوب دون مسح الحالي،\nأو Cancel للاستبدال الكامل بالنسخة.",
+            "Click OK for Smart Merge (combines tasks, stats & Quran wird between phone & laptop),\nor Cancel for Full Replace."
+          )
+        );
+
+        if (doMerge) {
+          const mergeNum = (a, b) => Math.max(Number(a || 0), Number(b || 0));
+          const mergeBuckets = (curObj, inObj) => {
+            const out = Object.assign({}, curObj || {});
+            Object.entries(inObj || {}).forEach(([k, v]) => {
+              if (!v || typeof v !== "object") return;
+              if (!out[k]) {
+                out[k] = Object.assign({}, v);
+              } else {
+                const merged = Object.assign({}, out[k]);
+                ["focusMins", "prayers", "taraweeh", "adhkar", "todosDone", "wird", "tasbeeh"].forEach((f) => {
+                  merged[f] = mergeNum(out[k][f], v[f]);
+                });
+                out[k] = merged;
+              }
+            });
+            return out;
+          };
+
+          const existingTodos = Array.isArray(state.todos) ? state.todos : [];
+          const incomingTodos = Array.isArray(parsed.todos) ? parsed.todos : [];
+          const seenTodoKeys = new Set(existingTodos.map((t) => `${t.id}|${(t.text || "").trim()}`));
+          const mergedTodos = existingTodos.slice();
+          incomingTodos.forEach((t) => {
+            const key = `${t.id}|${(t.text || "").trim()}`;
+            if (!seenTodoKeys.has(key)) {
+              seenTodoKeys.add(key);
+              mergedTodos.push(t);
+            }
+          });
+
+          const mergedWird = Array.from(new Set([...(state.wirdDates || []), ...(parsed.wirdDates || [])])).sort();
+          state.todos = mergedTodos;
+          state.wirdDates = mergedWird;
+          state.weeklyLog = mergeBuckets(state.weeklyLog, parsed.weeklyLog);
+          state.monthlyLog = mergeBuckets(state.monthlyLog, parsed.monthlyLog);
+          state.yearlyLog = mergeBuckets(state.yearlyLog, parsed.yearlyLog);
+          state.ramadanLog = mergeBuckets(state.ramadanLog, parsed.ramadanLog);
+          state.sessionsCount = mergeNum(state.sessionsCount, parsed.sessionsCount);
+          state.focusMinutes = mergeNum(state.focusMinutes, parsed.focusMinutes);
+          state.tasbeehTotal = mergeNum(state.tasbeehTotal, parsed.tasbeehTotal);
+          if (parsed.mushafBookmark && !state.mushafBookmark) state.mushafBookmark = parsed.mushafBookmark;
+          if (parsed.studyNote && !state.studyNote) state.studyNote = parsed.studyNote;
+          saveState();
+          showToast(
+            tr("تم الدمج الذكي بنجاح", "Smart Merge Complete"),
+            tr("تم دمج المهام والإحصائيات ووِرد القرآن بدون فقدان أي بيانات.", "Tasks, stats, and Quran wird merged safely.")
+          );
+        } else {
+          Object.assign(state, defaultState(), parsed);
+          saveState();
+          showToast(
+            tr("تم استيراد البيانات", "Backup Imported"),
+            tr("تمت استعادة مهامك ووردك وإعداداتك بنجاح.", "Your tasks, wird, and settings were restored.")
+          );
+        }
+        setTimeout(() => location.reload(), 650);
       } catch {
-        showToast("تعذر الاستيراد", "تأكد من اختيار ملف نسخة احتياطية صحيح (.json).");
+        showToast(
+          tr("تعذر الاستيراد", "Import Failed"),
+          tr("تأكد من اختيار ملف نسخة احتياطية صحيح (.json).", "Please select a valid Sakina backup (.json) file.")
+        );
       }
       el.inputImportFile.value = "";
     });
@@ -3795,16 +4129,77 @@
     setupFirstRunWelcome();
   }
 
+  function applyLanguage(lang) {
+    state.lang = lang === "en" ? "en" : "ar";
+    if (I18N && typeof I18N.applyStatic === "function") {
+      I18N.applyStatic(state.lang);
+    }
+    if (el.btnLang) {
+      el.btnLang.textContent = state.lang === "en" ? "عربي" : "EN";
+    }
+    renderReciterOptions();
+    updateQuranUI();
+    renderTimer();
+    renderPinnedTask();
+    renderTodos();
+    renderNiyyahQuote();
+    renderAdhkar();
+    renderWirdState();
+    renderWeeklyBarakah();
+    updateDailySummary();
+    updateRamadanUI();
+    updateKahfReminder();
+    updatePrayerAnchorChip();
+    if (state.activePage === "stats") renderStatsPage();
+    if (currentTimings) {
+      renderPrayers(currentTimings, formatHijriHeader(state.prayerCache && state.prayerCache.hijriData, state.prayerCache && state.prayerCache.locationLabel || ""));
+    }
+    if (el.mushafBottomPageLabel && state.mushafPage) {
+      const p = Number(state.mushafPage) || 1;
+      el.mushafBottomPageLabel.textContent = isEn() ? `${p} / 604` : `${toArabicDigits(p)} / ٦٠٤`;
+    }
+    saveState();
+  }
+
   function setupFirstRunWelcome() {
     const modal = $("welcome-modal");
     const citySel = $("welcome-city-select");
     const startBtn = $("btn-welcome-start");
-    if (!modal || !citySel || !startBtn || state.onboarded) return;
+    const langArBtn = $("btn-welcome-lang-ar");
+    const langEnBtn = $("btn-welcome-lang-en");
+    if (!modal || !citySel || !startBtn || state.welcomeShownV2) return;
+
+    const syncWelcomeLangBtns = () => {
+      if (langArBtn) langArBtn.classList.toggle("active", state.lang !== "en");
+      if (langEnBtn) langEnBtn.classList.toggle("active", state.lang === "en");
+    };
+
+    if (langArBtn) {
+      langArBtn.addEventListener("click", () => {
+        applyLanguage("ar");
+        syncWelcomeLangBtns();
+        if (el.selectCity) {
+          citySel.innerHTML = el.selectCity.innerHTML;
+          citySel.value = state.city || "Cairo,Egypt";
+        }
+      });
+    }
+    if (langEnBtn) {
+      langEnBtn.addEventListener("click", () => {
+        applyLanguage("en");
+        syncWelcomeLangBtns();
+        if (el.selectCity) {
+          citySel.innerHTML = el.selectCity.innerHTML;
+          citySel.value = state.city || "Cairo,Egypt";
+        }
+      });
+    }
 
     if (el.selectCity) {
       citySel.innerHTML = el.selectCity.innerHTML;
       citySel.value = state.city || "Cairo,Egypt";
     }
+    syncWelcomeLangBtns();
     setTimeout(() => {
       modal.classList.remove("hidden");
     }, 360);
@@ -3812,9 +4207,10 @@
     startBtn.addEventListener("click", () => {
       const chosenCity = citySel.value;
       state.onboarded = true;
+      state.welcomeShownV2 = true;
       if (chosenCity && chosenCity !== state.city) {
         state.city = chosenCity;
-        if (el.selectCity) el.selectCity.value = chosenCity;
+        syncCitySelectUI();
         fetchPrayerTimes(true);
       }
       saveState();

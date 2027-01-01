@@ -1,10 +1,11 @@
-const CACHE_NAME = "sakina-pwa-v2.0";
+const CACHE_NAME = "sakina-pwa-v2.0.2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
   "./data.js",
+  "./i18n.js",
   "./icon.png",
   "./adhan.mp3",
   "./full-quran.json",
