@@ -944,17 +944,24 @@
       if (useWebSearch) {
         payload.tools = [{ google_search: {} }];
       }
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+      let lastErr = null;
+      for (const model of models) {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }
+        );
+        const json = await res.json();
+        if (res.ok) {
+          return json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n").trim() || "";
         }
-      );
-      const json = await res.json();
-      if (!res.ok) throw new Error((json && json.error && json.error.message) || "API error");
-      return json?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("\n").trim() || "";
+        lastErr = (json && json.error && json.error.message) || "API error";
+      }
+      throw new Error(lastErr || "API error");
     }
 
     async function askGemini(instruction, mode = "text") {
