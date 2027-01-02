@@ -619,6 +619,15 @@ if (!gotLock) {
       return { action: "deny" };
     });
 
+    ipcMain.removeHandler("open-external");
+    ipcMain.handle("open-external", (_e, url) => {
+      if (url && /^https?:\/\//i.test(url)) {
+        shell.openExternal(url);
+        return true;
+      }
+      return false;
+    });
+
     mainWindow.setMenuBarVisibility(false);
     mainWindow.loadFile(path.join(__dirname, "index.html"));
 

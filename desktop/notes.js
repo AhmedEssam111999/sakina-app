@@ -800,6 +800,15 @@
     const aiKeyRow = $("notes-ai-key-row");
     const inputGeminiKey = $("input-gemini-key");
     const btnSaveGeminiKey = $("btn-save-gemini-key");
+    const linkGeminiKey = $("link-gemini-key");
+    if (linkGeminiKey) {
+      linkGeminiKey.addEventListener("click", (e) => {
+        if (window.sakinaDesktop && typeof window.sakinaDesktop.openExternal === "function") {
+          e.preventDefault();
+          window.sakinaDesktop.openExternal("https://aistudio.google.com/apikey");
+        }
+      });
+    }
     const aiForm = $("notes-ai-form");
     const inputAiPrompt = $("input-ai-prompt");
     const aiOutput = $("notes-ai-output");
@@ -953,6 +962,13 @@
       if (!apiKey) {
         if (aiKeyRow) aiKeyRow.classList.remove("hidden");
         if (inputGeminiKey) inputGeminiKey.focus();
+        if (aiOutput && aiResult) {
+          aiOutput.classList.remove("hidden");
+          aiResult.textContent = tr(
+            "🔑 من فضلك الصق واحفظ مفتاح Google Gemini المجاني أولاً لتشغيل هذه الميزة.",
+            "🔑 Please paste and save your free Google Gemini API key first."
+          );
+        }
         return;
       }
       const note = notesCache.find((n) => n.id === activeNoteId);
