@@ -944,7 +944,7 @@
       if (useWebSearch) {
         payload.tools = [{ google_search: {} }];
       }
-      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+      const models = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
       let lastErr = null;
       for (const model of models) {
         const res = await fetch(
